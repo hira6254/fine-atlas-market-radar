@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="description" content="株式会社ファインアトラス専用｜東京（豊洲）・福岡（長浜）・対馬・大阪・京都の5市場リアルタイム鮮魚市況・水揚げレーダー（毎日自動更新）" />
+  <title>ファインアトラス｜5市場 鮮魚リアルタイム市況レーダー</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="font-large">
+  <!-- トップヘッダー -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-top-row">
+        <div class="brand-lockup">
+          <span class="brand-company">FINE ATLAS</span>
+          <span class="brand-divider" aria-hidden="true">/</span>
+          <span class="brand-sub">株式会社ファインアトラス 経営・仕入れ判断ビュー</span>
+        </div>
+        <div class="header-controls">
+          <div class="font-switcher" role="group" aria-label="文字サイズ切替">
+            <span class="switcher-label">文字</span>
+            <button type="button" class="btn-font" data-size="normal">標準</button>
+            <button type="button" class="btn-font active" data-size="large">大</button>
+            <button type="button" class="btn-font" data-size="xlarge">特大</button>
+          </div>
+          <button type="button" id="btnReloadLive" class="btn-ghost" title="最新の自動更新データを再読込">
+            最新確認
+          </button>
+          <button type="button" id="btnOpenShare" class="btn-primary">
+            共有メモを作成
+          </button>
+        </div>
+      </div>
+
+      <div class="header-hero">
+        <h1 class="site-title">5市場 鮮魚リアルタイム市況レーダー</h1>
+        <p class="site-subtitle">
+          東京（豊洲）・福岡（長浜）・対馬・大阪・京都の最新水揚げ・入荷・相場を1画面で把握
+        </p>
+      </div>
+
+      <div class="status-strip" aria-label="データ更新状況">
+        <div class="status-item">
+          <span class="status-key">最終自動更新</span>
+          <strong id="metaUpdatedAt">読込中…</strong>
+        </div>
+        <div class="status-item">
+          <span class="status-key">自動更新スケジュール</span>
+          <span id="metaSchedule">毎日 08:30 / 11:30 / 17:30</span>
+        </div>
+        <div class="status-item">
+          <span class="status-key">収録品目</span>
+          <strong id="metaTotalItems">--品目</strong>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- 第1層：社長向け 本日の経営サマリー -->
+    <section class="executive-brief" aria-labelledby="briefHeading">
+      <div class="section-header-row">
+        <div>
+          <span class="eyebrow">EXECUTIVE BRIEF</span>
+          <h2 id="briefHeading" class="section-title">本日の5市場ひと目サマリー</h2>
+        </div>
+        <span class="brief-note" id="briefDateNote">直近実績ベース</span>
+      </div>
+
+      <p class="brief-headline" id="summaryHeadline">読み込み中…</p>
+
+      <div class="brief-columns">
+        <article class="brief-col brief-abundant">
+          <h3 class="brief-col-title">
+            <span class="dot dot-emerald" aria-hidden="true"></span>
+            いま豊富・狙い目
+          </h3>
+          <ul class="brief-list" id="summaryAbundant"></ul>
+        </article>
+
+        <article class="brief-col brief-tight">
+          <h3 class="brief-col-title">
+            <span class="dot dot-amber" aria-hidden="true"></span>
+            品薄・高値・注意点
+          </h3>
+          <ul class="brief-list" id="summaryTight"></ul>
+        </article>
+
+        <article class="brief-col brief-focus">
+          <h3 class="brief-col-title">
+            <span class="dot dot-brass" aria-hidden="true"></span>
+            ファインアトラス主力関連
+          </h3>
+          <ul class="brief-list" id="summaryFocus"></ul>
+        </article>
+      </div>
+
+      <!-- 5市場クイックカード -->
+      <div class="market-overview-grid" id="marketOverviewGrid" aria-label="5市場クイック選択"></div>
+    </section>
+
+    <!-- 第2層：メインモードタブ -->
+    <nav class="mode-tabs" aria-label="表示モード切替">
+      <button type="button" class="mode-tab active" data-tab="panel-markets" id="tabBtnMarkets">
+        5市場リアルタイム詳細
+      </button>
+      <button type="button" class="mode-tab" data-tab="panel-search" id="tabBtnSearch">
+        魚種から5市場を横断検索
+      </button>
+      <button type="button" class="mode-tab" data-tab="panel-trends" id="tabBtnTrends">
+        推移・日別履歴
+      </button>
+      <button type="button" class="mode-tab" data-tab="panel-sources" id="tabBtnSources">
+        出典・自動更新ログ
+      </button>
+    </nav>
+
+    <!-- TAB 1: 5市場リアルタイム詳細 -->
+    <section id="panel-markets" class="tab-panel active" aria-labelledby="tabBtnMarkets">
+      <div class="toolbar">
+        <div class="market-pills" id="marketFilterPills" role="group" aria-label="市場絞り込み"></div>
+        <div class="toolbar-toggles">
+          <label class="toggle-chip">
+            <input type="checkbox" id="chkFocusOnly" />
+            <span>★ FA主力関連のみ</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="chkAbundantOnly" />
+            <span>豊富・入荷増のみ</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="marketDetailList" class="market-detail-list"></div>
+    </section>
+
+    <!-- TAB 2: 魚種横断検索 -->
+    <section id="panel-search" class="tab-panel" aria-labelledby="tabBtnSearch">
+      <div class="search-panel">
+        <label for="fishSearchInput" class="search-label">魚種名・産地・特徴で全5市場を横断検索</label>
+        <div class="search-input-wrap">
+          <input
+            type="search"
+            id="fishSearchInput"
+            class="search-input"
+            placeholder="例：アジ、ブリ、サワラ、イカ、クエ、甘鯛、カキ、カニ、対馬、舞鶴…"
+            autocomplete="off"
+          />
+          <button type="button" id="btnClearSearch" class="btn-clear">クリア</button>
+        </div>
+        <div class="quick-chips" id="quickFishChips" aria-label="人気魚種ショートカット"></div>
+      </div>
+
+      <div class="search-meta-bar">
+        <span id="searchResultCount">全品目を表示中</span>
+      </div>
+      <div id="searchResultsContainer" class="cross-search-results"></div>
+    </section>
+
+    <!-- TAB 3: 推移・日別履歴 -->
+    <section id="panel-trends" class="tab-panel" aria-labelledby="tabBtnTrends">
+      <div class="trends-layout">
+        <article class="surface-block">
+          <div class="block-head">
+            <div>
+              <span class="eyebrow">PRICE TREND</span>
+              <h2 class="block-title">福岡・対馬2便 主要魚種 kg高値推移（円/kg）</h2>
+            </div>
+            <span class="block-meta">毎日の自動更新で自動蓄積（最大14日間）</span>
+          </div>
+          <div id="priceTrendChart" class="svg-chart-wrap"></div>
+          <div id="priceTrendLegend" class="chart-legend"></div>
+        </article>
+
+        <article class="surface-block">
+          <div class="block-head">
+            <div>
+              <span class="eyebrow">DAILY ARCHIVE</span>
+              <h2 class="block-title">日別スナップショット履歴</h2>
+            </div>
+            <span class="block-meta">新しい日付順</span>
+          </div>
+          <div id="historyTimeline" class="history-timeline"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 4: 出典・自動更新ログ -->
+    <section id="panel-sources" class="tab-panel" aria-labelledby="tabBtnSources">
+      <div class="sources-intro surface-block">
+        <div class="block-head">
+          <div>
+            <span class="eyebrow">AUTO-UPDATE ENGINE</span>
+            <h2 class="block-title">自動巡回の仕組みとデータ品質ポリシー</h2>
+          </div>
+        </div>
+        <div class="policy-grid">
+          <div class="policy-item">
+            <h3>毎日3回の定時自動更新</h3>
+            <p>日本時間 <strong>08:30・11:30・17:30</strong> に自動巡回スクリプトが5市場の公開日報・PDF・市況速報を読み取り、最新データへ書き換えます。</p>
+          </div>
+          <div class="policy-item">
+            <h3>推測埋めゼロ・欠損時の安全保護</h3>
+            <p>休市日（水・日）や市場サイトのメンテナンス時は、推測で数値を埋めず前回確認済みデータを保持し、基準日と状態を明示します。</p>
+          </div>
+          <div class="policy-item">
+            <h3>大阪市HPの自動復旧検知</h3>
+            <p>メンテナンス停止中の大阪市中央卸売市場HPは毎回の巡回で復旧を自動監視し、再開を検知し次第ステータスを切り替えます。</p>
+          </div>
+        </div>
+      </div>
+
+      <article class="surface-block">
+        <div class="block-head">
+          <div>
+            <span class="eyebrow">OFFICIAL SOURCES</span>
+            <h2 class="block-title">5市場の公式データソース一覧（原本リンク）</h2>
+          </div>
+        </div>
+        <div id="sourcesDirectory" class="sources-directory"></div>
+      </article>
+
+      <article class="surface-block">
+        <div class="block-head">
+          <div>
+            <span class="eyebrow">FETCH LOG</span>
+            <h2 class="block-title">直近の自動取得ログ</h2>
+          </div>
+        </div>
+        <div id="fetchLogList" class="fetch-log-list"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-brand">株式会社ファインアトラス（ファインスタッフ × 対馬水産）社内専用ツール</p>
+      <p class="footer-note">※ 各市場の公開日報・水産卸速報・漁業無線情報をもとに自動集約しています。仕入れ確定時は各市場・仲卸の当日セリ単価をご確認ください。</p>
+    </div>
+  </footer>
+
+  <!-- 社長共有メモ モーダル -->
+  <div id="shareModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="shareModalTitle" class="modal-title">社長・社内共有用 30秒サマリー</h2>
+        <button type="button" id="btnCloseShare" class="modal-close" aria-label="閉じる">&times;</button>
+      </div>
+      <p class="modal-desc">LINE・メール・サイボウズにそのまま貼り付けられる形式で自動作成しています。</p>
+      <textarea id="shareTextarea" class="share-textarea" rows="14" readonly></textarea>
+      <div class="modal-actions">
+        <button type="button" id="btnCopyShare" class="btn-primary">全文をコピーする</button>
+        <button type="button" id="btnCloseShareFooter" class="btn-secondary">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toastBar" class="toast-bar" role="status" aria-live="polite" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

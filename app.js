@@ -1,0 +1,757 @@
+/* ==========================================================================
+   FINE ATLAS 5-Market Realtime Fish Radar — Interactive Application
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  const FONT_STORAGE_KEY = "fine_atlas_market_radar_font_v1";
+  const QUICK_FISH_CHIPS = [
+    "アジ", "サバ", "ブリ", "ヒラス", "サワラ",
+    "イカ", "クエ", "アマダイ", "タイ", "カニ", "カキ", "フグ", "ヨコワ", "タチウオ"
+  ];
+
+  const state = {
+    data: window.MARKET_RADAR_DATA || null,
+    selectedMarket: "all",
+    focusOnly: false,
+    abundantOnly: false,
+    searchQuery: "",
+    activeTab: "panel-markets",
+  };
+
+  /* ---- Safe DOM helper (XSS-safe: always uses textContent for user/external strings) ---- */
+  function el(tag, attrs, children) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      Object.entries(attrs).forEach(([k, v]) => {
+        if (v === null || v === undefined || v === false) return;
+        if (k === "className") node.className = v;
+        else if (k === "textContent") node.textContent = String(v);
+        else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+        else node.setAttribute(k, String(v));
+      });
+    }
+    if (children) {
+      (Array.isArray(children) ? children : [children]).forEach((ch) => {
+        if (ch === null || ch === undefined) return;
+        node.appendChild(typeof ch === "string" ? document.createTextNode(ch) : ch);
+      });
+    }
+    return node;
+  }
+
+  function clearNode(node) {
+    while (node && node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  let toastTimer = null;
+  function showToast(message) {
+    const bar = document.getElementById("toastBar");
+    if (!bar) return;
+    bar.textContent = message;
+    bar.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      bar.hidden = true;
+    }, 2800);
+  }
+
+  /* ---- Font Size Switcher ---- */
+  function applyFontSize(size) {
+    const allowed = ["normal", "large", "xlarge"];
+    const target = allowed.includes(size) ? size : "large";
+    document.body.classList.remove("font-normal", "font-large", "font-xlarge");
+    document.body.classList.add("font-" + target);
+    document.querySelectorAll(".btn-font").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-size") === target);
+    });
+    try {
+      localStorage.setItem(FONT_STORAGE_KEY, target);
+    } catch (_) {}
+  }
+
+  function initFontSwitcher() {
+    let saved = "large";
+    try {
+      saved = localStorage.getItem(FONT_STORAGE_KEY) || "large";
+    } catch (_) {}
+    applyFontSize(saved);
+    document.querySelectorAll(".btn-font").forEach((btn) => {
+      btn.addEventListener("click", () => applyFontSize(btn.getAttribute("data-size")));
+    });
+  }
+
+  /* ---- Tab Navigation ---- */
+  function switchTab(tabId) {
+    state.activeTab = tabId;
+    document.querySelectorAll(".mode-tab").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-tab") === tabId);
+    });
+    document.querySelectorAll(".tab-panel").forEach((panel) => {
+      panel.classList.toggle("active", panel.id === tabId);
+    });
+  }
+
+  function initTabs() {
+    document.querySelectorAll(".mode-tab").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+    });
+  }
+
+  /* ---- Render Top Metadata & Executive Brief ---- */
+  function renderHeaderAndBrief() {
+    const d = state.data;
+    if (!d) return;
+
+    const totalItems = (d.markets || []).reduce((sum, m) => sum + (m.items ? m.items.length : 0), 0);
+    document.getElementById("metaUpdatedAt").textContent = d.updatedLabel || d.updatedAt || "未確認";
+    document.getElementById("metaSchedule").textContent = d.nextScheduledUpdate || "毎日定時自動更新";
+    document.getElementById("metaTotalItems").textContent = `${totalItems}品目（5市場）`;
+
+    const latestHist = (d.history && d.history.length) ? d.history[d.history.length - 1] : null;
+    document.getElementById("briefDateNote").textContent = latestHist
+      ? `直近市況 ${latestHist.label}〜最新ベース`
+      : "最新公開市況ベース";
+
+    const sum = d.executiveSummary || {};
+    document.getElementById("summaryHeadline").textContent = sum.headline || "";
+
+    const fillList = (id, arr) => {
+      const ul = document.getElementById(id);
+      clearNode(ul);
+      (arr || []).forEach((line) => ul.appendChild(el("li", { textContent: line })));
+    };
+    fillList("summaryAbundant", sum.abundant);
+    fillList("summaryTight", sum.tightOrHigh);
+    fillList("summaryFocus", sum.fineAtlasFocus);
+
+    renderQuickMarketGrid();
+  }
+
+  function renderQuickMarketGrid() {
+    const container = document.getElementById("marketOverviewGrid");
+    clearNode(container);
+    const markets = (state.data && state.data.markets) || [];
+
+    markets.forEach((m) => {
+      const statusCls = m.status === "fallback" ? "fallback" : "live";
+      const fishLis = (m.topFish || []).slice(0, 3).map((tf) => el("li", { textContent: "・" + tf }));
+      const card = el(
+        "button",
+        {
+          type: "button",
+          className: "market-quick-card" + (state.selectedMarket === m.id ? " is-active" : ""),
+          onClick: () => {
+            state.selectedMarket = m.id;
+            switchTab("panel-markets");
+            renderMarketFilterPills();
+            renderQuickMarketGrid();
+            renderMarketDetails();
+            const target = document.getElementById("panel-markets");
+            if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+          },
+        },
+        [
+          el("div", { className: "mq-top" }, [
+            el("span", { className: "mq-name", textContent: m.shortName }),
+            el("span", { className: "mq-date", textContent: m.dataDate }),
+          ]),
+          el("span", { className: `mq-status ${statusCls}`, textContent: m.statusLabel }),
+          el("ul", { className: "mq-fish-list" }, fishLis),
+        ]
+      );
+      container.appendChild(card);
+    });
+  }
+
+  /* ---- Render Tab 1: 5-Market Details ---- */
+  function renderMarketFilterPills() {
+    const wrap = document.getElementById("marketFilterPills");
+    clearNode(wrap);
+    const markets = (state.data && state.data.markets) || [];
+    const options = [{ id: "all", label: "全5市場を表示" }].concat(
+      markets.map((m) => ({ id: m.id, label: m.shortName }))
+    );
+
+    options.forEach((opt) => {
+      const btn = el("button", {
+        type: "button",
+        className: "pill-btn" + (state.selectedMarket === opt.id ? " active" : ""),
+        textContent: opt.label,
+        onClick: () => {
+          state.selectedMarket = opt.id;
+          renderMarketFilterPills();
+          renderQuickMarketGrid();
+          renderMarketDetails();
+        },
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function buildVolumeRankingWidget(market) {
+    const ranking = market.volumeRanking || [];
+    if (!ranking.length) return null;
+    const maxTons = Math.max(...ranking.map((r) => Number(r.tons) || 0), 1);
+
+    const rows = ranking.map((r) => {
+      const pct = Math.max(8, Math.round(((Number(r.tons) || 0) / maxTons) * 100));
+      const arrow = r.trend === "up" ? "↑" : (r.trend === "down" ? "↓" : "→");
+      const fillCls = "vr-fill" + (r.trend === "down" ? " is-down" : "");
+      return el("div", { className: "vr-row" }, [
+        el("span", { className: "vr-rank", textContent: r.rank }),
+        el("span", { className: "vr-fish", textContent: r.fish }),
+        el("div", { className: "vr-track" }, [
+          el("div", { className: fillCls, style: `width: ${pct}%;` }),
+        ]),
+        el("span", { className: "vr-tons", textContent: `${r.tons}t ${arrow}` }),
+        el("span", { className: "vr-note", textContent: `${r.origin}｜${r.priceNote}` }),
+      ]);
+    });
+
+    return el("div", { className: "volume-ranking-box" }, [
+      el("h4", { className: "vr-title", textContent: `豊洲市場 鮮魚入荷予定量トップ${ranking.length}（東京都中央卸売市場日報 基準）` }),
+      el("div", { className: "vr-bars" }, rows),
+    ]);
+  }
+
+  function buildPriceBar(item) {
+    if (typeof item.priceLow !== "number" || typeof item.priceHigh !== "number" || item.priceHigh <= 0) {
+      return null;
+    }
+    const maxRef = Math.max(item.priceHigh, 3000);
+    const leftPct = Math.min(85, Math.round((item.priceLow / maxRef) * 100));
+    const widthPct = Math.max(12, Math.min(100 - leftPct, Math.round(((item.priceHigh - item.priceLow) / maxRef) * 100)));
+    return el("div", { className: "price-range-bar", title: `安値 ${item.priceLow.toLocaleString()}〜高値 ${item.priceHigh.toLocaleString()}` }, [
+      el("div", { className: "price-range-fill", style: `left: ${leftPct}%; width: ${widthPct}%;` }),
+    ]);
+  }
+
+  function trendClass(trend) {
+    if (trend === "abundant") return "trend-badge trend-abundant";
+    if (trend === "tight") return "trend-badge trend-tight";
+    return "trend-badge trend-stable";
+  }
+
+  function renderMarketDetails() {
+    const container = document.getElementById("marketDetailList");
+    clearNode(container);
+    const markets = ((state.data && state.data.markets) || []).filter(
+      (m) => state.selectedMarket === "all" || m.id === state.selectedMarket
+    );
+
+    let renderedCount = 0;
+    markets.forEach((m) => {
+      const items = (m.items || []).filter((it) => {
+        if (state.focusOnly && !it.isFineAtlasFocus) return false;
+        if (state.abundantOnly && it.supplyTrend !== "abundant") return false;
+        return true;
+      });
+      if (!items.length) return;
+      renderedCount++;
+
+      const statusCls = m.status === "fallback" ? "fallback" : "live";
+      const header = el("div", { className: "ms-header" }, [
+        el("div", { className: "ms-title-group" }, [
+          el("h3", { className: "ms-title", textContent: m.name }),
+          el("span", { className: "ms-region", textContent: m.region }),
+        ]),
+        el("div", { className: "ms-meta-right" }, [
+          el("span", { className: `mq-status ${statusCls}`, textContent: m.statusLabel }),
+          el("span", { className: "ms-date-tag", textContent: `基準日：${m.dataDate}` }),
+        ]),
+      ]);
+
+      const tbody = el("tbody");
+      items.forEach((it) => {
+        const fishCell = el("td", { className: "fish-name-cell" }, [
+          el("div", { textContent: it.fish }),
+          it.isFineAtlasFocus ? el("span", { className: "fa-badge", textContent: "★ FA主力関連" }) : null,
+        ]);
+        const originCell = el("td", null, [
+          el("span", { className: "cat-tag", textContent: it.category || "鮮魚" }),
+          el("div", { textContent: it.origin || "各地" }),
+        ]);
+        const qtyCell = el("td", null, [
+          el("div", { textContent: it.quantity || "入荷あり" }),
+          el("span", { className: trendClass(it.supplyTrend), textContent: it.supplyLabel || "安定" }),
+        ]);
+        const priceCell = el("td", null, [
+          el("div", { className: "price-main", textContent: it.priceRange || "—" }),
+          buildPriceBar(it),
+        ]);
+        const noteCell = el("td", { className: "note-cell" }, [
+          el("span", { textContent: it.note || "" }),
+          el("span", { className: "source-caption", textContent: `${it.dataDate || m.dataDate}｜${it.sourceName || ""}` }),
+        ]);
+        tbody.appendChild(el("tr", null, [fishCell, originCell, qtyCell, priceCell, noteCell]));
+      });
+
+      const table = el("div", { className: "fish-table-wrap" }, [
+        el("table", { className: "fish-table" }, [
+          el("thead", null, [
+            el("tr", null, [
+              el("th", { textContent: "魚種" }),
+              el("th", { textContent: "区分・産地" }),
+              el("th", { textContent: "水揚げ・入荷状況" }),
+              el("th", { textContent: "相場・単価目安" }),
+              el("th", { textContent: "現場メモ・出典" }),
+            ]),
+          ]),
+          tbody,
+        ]),
+      ]);
+
+      const sourceLinks = [el("span", { textContent: "原本ソース：" })];
+      (m.sources || []).forEach((s) => {
+        sourceLinks.push(
+          el("a", {
+            href: s.url,
+            target: "_blank",
+            rel: "noopener noreferrer",
+            textContent: s.name + " ↗",
+          })
+        );
+      });
+
+      const sectionChildren = [
+        header,
+        el("p", { className: "ms-headline", textContent: m.headline }),
+        m.notice ? el("p", { className: "ms-notice", textContent: m.notice }) : null,
+        buildVolumeRankingWidget(m),
+        table,
+        el("div", { className: "ms-footer-sources" }, sourceLinks),
+      ];
+
+      container.appendChild(el("article", { className: "market-section", id: `market-${m.id}` }, sectionChildren));
+    });
+
+    if (renderedCount === 0) {
+      container.appendChild(
+        el("div", {
+          className: "empty-state",
+          textContent: "現在の絞り込み条件に一致する魚種がありません。フィルタを解除してお試しください。",
+        })
+      );
+    }
+  }
+
+  /* ---- Render Tab 2: Cross-Market Fish Search ---- */
+  function renderQuickChips() {
+    const wrap = document.getElementById("quickFishChips");
+    clearNode(wrap);
+    QUICK_FISH_CHIPS.forEach((kw) => {
+      wrap.appendChild(
+        el("button", {
+          type: "button",
+          className: "chip-btn" + (state.searchQuery === kw ? " active" : ""),
+          textContent: kw,
+          onClick: () => {
+            state.searchQuery = state.searchQuery === kw ? "" : kw;
+            document.getElementById("fishSearchInput").value = state.searchQuery;
+            renderQuickChips();
+            renderCrossSearch();
+          },
+        })
+      );
+    });
+  }
+
+  function renderCrossSearch() {
+    const wrap = document.getElementById("searchResultsContainer");
+    const countEl = document.getElementById("searchResultCount");
+    clearNode(wrap);
+
+    const q = state.searchQuery.trim().toLowerCase();
+    const markets = (state.data && state.data.markets) || [];
+    const matches = [];
+
+    markets.forEach((m) => {
+      (m.items || []).forEach((it) => {
+        const hay = `${m.name} ${m.shortName} ${it.fish} ${it.category} ${it.origin} ${it.note} ${it.priceRange}`.toLowerCase();
+        if (!q || hay.includes(q)) {
+          matches.push({ market: m, item: it });
+        }
+      });
+    });
+
+    countEl.textContent = q
+      ? `「${state.searchQuery}」の横断検索結果：${matches.length}件`
+      : `全5市場の全品目（${matches.length}件）を表示中 — 上のチップまたは検索欄で絞り込めます`;
+
+    if (!matches.length) {
+      wrap.appendChild(
+        el("div", {
+          className: "empty-state",
+          textContent: `「${state.searchQuery}」に一致する最新入荷データが見つかりませんでした。別の表記（カタカナ／ひらがな）でもお試しください。`,
+        })
+      );
+      return;
+    }
+
+    matches.forEach(({ market, item }) => {
+      const card = el("article", { className: "search-card" }, [
+        el("div", { className: "sc-top" }, [
+          el("span", { className: "market-badge", textContent: market.shortName }),
+          el("span", { className: trendClass(item.supplyTrend), textContent: item.supplyLabel || "安定" }),
+        ]),
+        el("h3", { className: "sc-fish", textContent: item.fish + (item.isFineAtlasFocus ? " ★" : "") }),
+        el("div", { className: "sc-facts" }, [
+          el("span", { textContent: `産地：${item.origin || "各地"}` }),
+          el("span", { textContent: `数量：${item.quantity || "入荷あり"}` }),
+          el("strong", { className: "tabular", textContent: `相場：${item.priceRange || "—"}` }),
+        ]),
+        el("p", { className: "sc-note", textContent: `${item.note || ""}（${item.dataDate || market.dataDate}）` }),
+      ]);
+      wrap.appendChild(card);
+    });
+  }
+
+  /* ---- Render Tab 3: Pure-SVG Trend Chart & Daily History ---- */
+  function renderTrends() {
+    const history = (state.data && state.data.history) || [];
+    const chartWrap = document.getElementById("priceTrendChart");
+    const legendWrap = document.getElementById("priceTrendLegend");
+    const timelineWrap = document.getElementById("historyTimeline");
+    clearNode(chartWrap);
+    clearNode(legendWrap);
+    clearNode(timelineWrap);
+
+    const seriesDefs = [
+      { key: "アラ(クエ)", label: "アラ（クエ）高値", color: "#b45309" },
+      { key: "ブリ", label: "ブリ 高値", color: "#0f2c59" },
+      { key: "ヨコワ(7kg)", label: "ヨコワ(7kg) 高値/中値", color: "#0f766e" },
+      { key: "ヒラス(5kg超)", label: "ヒラス(5kg超) 高値", color: "#2563eb" },
+    ];
+
+    const validDays = history.filter((h) => h.fukuokaTsushimaPrices && Object.keys(h.fukuokaTsushimaPrices).length > 0);
+
+    if (validDays.length >= 2) {
+      const W = 760;
+      const H = 260;
+      const padL = 62;
+      const padR = 28;
+      const padT = 22;
+      const padB = 38;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      let maxVal = 1500;
+      validDays.forEach((d) => {
+        seriesDefs.forEach((s) => {
+          const v = d.fukuokaTsushimaPrices[s.key];
+          if (typeof v === "number" && v > maxVal) maxVal = v;
+        });
+      });
+      maxVal = Math.ceil(maxVal / 1000) * 1000;
+
+      const svgNS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "福岡・対馬2便 主要魚種kg高値推移グラフ");
+
+      // Grid lines
+      const steps = 4;
+      for (let i = 0; i <= steps; i++) {
+        const y = padT + (plotH * i) / steps;
+        const val = Math.round(maxVal * (1 - i / steps));
+        const line = document.createElementNS(svgNS, "line");
+        line.setAttribute("x1", String(padL));
+        line.setAttribute("x2", String(W - padR));
+        line.setAttribute("y1", String(y));
+        line.setAttribute("y2", String(y));
+        line.setAttribute("stroke", "#e2e8f0");
+        line.setAttribute("stroke-dasharray", i === steps ? "none" : "3 3");
+        svg.appendChild(line);
+
+        const lbl = document.createElementNS(svgNS, "text");
+        lbl.setAttribute("x", String(padL - 8));
+        lbl.setAttribute("y", String(y + 4));
+        lbl.setAttribute("text-anchor", "end");
+        lbl.setAttribute("font-size", "11");
+        lbl.setAttribute("fill", "#64748b");
+        lbl.textContent = `${val.toLocaleString()}円`;
+        svg.appendChild(lbl);
+      }
+
+      const xFor = (idx) =>
+        validDays.length === 1
+          ? padL + plotW / 2
+          : padL + (plotW * idx) / (validDays.length - 1);
+      const yFor = (val) => padT + plotH * (1 - val / maxVal);
+
+      // X-axis labels
+      validDays.forEach((d, idx) => {
+        const x = xFor(idx);
+        const txt = document.createElementNS(svgNS, "text");
+        txt.setAttribute("x", String(x));
+        txt.setAttribute("y", String(H - 12));
+        txt.setAttribute("text-anchor", "middle");
+        txt.setAttribute("font-size", "12");
+        txt.setAttribute("font-weight", "700");
+        txt.setAttribute("fill", "#334155");
+        txt.textContent = d.label || d.date;
+        svg.appendChild(txt);
+      });
+
+      // Series lines & dots
+      seriesDefs.forEach((s) => {
+        const pts = [];
+        validDays.forEach((d, idx) => {
+          const v = d.fukuokaTsushimaPrices[s.key];
+          if (typeof v === "number") {
+            pts.push({ x: xFor(idx), y: yFor(v), val: v });
+          }
+        });
+        if (pts.length >= 2) {
+          const pathD = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+          const path = document.createElementNS(svgNS, "path");
+          path.setAttribute("d", pathD);
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", s.color);
+          path.setAttribute("stroke-width", "2.6");
+          svg.appendChild(path);
+        }
+        pts.forEach((p) => {
+          const c = document.createElementNS(svgNS, "circle");
+          c.setAttribute("cx", p.x.toFixed(1));
+          c.setAttribute("cy", p.y.toFixed(1));
+          c.setAttribute("r", "4.5");
+          c.setAttribute("fill", s.color);
+          c.setAttribute("stroke", "#ffffff");
+          c.setAttribute("stroke-width", "1.5");
+          svg.appendChild(c);
+
+          const vTxt = document.createElementNS(svgNS, "text");
+          vTxt.setAttribute("x", p.x.toFixed(1));
+          vTxt.setAttribute("y", String(p.y - 8));
+          vTxt.setAttribute("text-anchor", "middle");
+          vTxt.setAttribute("font-size", "10.5");
+          vTxt.setAttribute("font-weight", "700");
+          vTxt.setAttribute("fill", s.color);
+          vTxt.textContent = p.val.toLocaleString();
+          svg.appendChild(vTxt);
+        });
+      });
+
+      chartWrap.appendChild(svg);
+
+      seriesDefs.forEach((s) => {
+        legendWrap.appendChild(
+          el("span", { className: "legend-item" }, [
+            el("span", { className: "legend-swatch", style: `background:${s.color};` }),
+            el("span", { textContent: s.label }),
+          ])
+        );
+      });
+    } else {
+      chartWrap.appendChild(el("div", { className: "empty-state", textContent: "2日以上のデータ蓄積でグラフが表示されます。" }));
+    }
+
+    // Timeline (newest first)
+    [...history].reverse().forEach((h) => {
+      const pills = [];
+      if (h.toyosuTopTons && Object.keys(h.toyosuTopTons).length) {
+        const topEntry = Object.entries(h.toyosuTopTons)[0];
+        pills.push(el("span", { className: "hr-pill", textContent: `豊洲1位：${topEntry[0]} ${topEntry[1]}t` }));
+      }
+      if (typeof h.nagasakiTotalTons === "number") {
+        pills.push(el("span", { className: "hr-pill", textContent: `長崎魚市計：${h.nagasakiTotalTons}t` }));
+      }
+      if (h.fukuokaTsushimaPrices) {
+        Object.entries(h.fukuokaTsushimaPrices).forEach(([k, v]) => {
+          pills.push(el("span", { className: "hr-pill", textContent: `${k}：${Number(v).toLocaleString()}円/kg` }));
+        });
+      }
+
+      timelineWrap.appendChild(
+        el("div", { className: "history-row" }, [
+          el("div", { className: "hr-date", textContent: `${h.date} (${(h.label || "").replace(/^\d+\/\d+/, "")})`.replace("()", "") }),
+          el("div", null, [
+            el("div", { className: "hr-metrics" }, pills),
+            el("p", { className: "hr-summary", textContent: h.highlights || "" }),
+          ]),
+        ])
+      );
+    });
+  }
+
+  /* ---- Render Tab 4: Sources & Fetch Log ---- */
+  function renderSourcesAndLog() {
+    const dir = document.getElementById("sourcesDirectory");
+    const logList = document.getElementById("fetchLogList");
+    clearNode(dir);
+    clearNode(logList);
+
+    const statusText = {
+      ok: "正常取得",
+      maintenance: "メンテ中（補完）",
+      delayed: "更新待ち",
+      cached: "前回確認保持",
+    };
+
+    ((state.data && state.data.markets) || []).forEach((m) => {
+      const lis = (m.sources || []).map((s) =>
+        el("li", null, [
+          el("a", {
+            href: s.url,
+            target: "_blank",
+            rel: "noopener noreferrer",
+            textContent: s.name + " ↗",
+          }),
+          el("div", { className: "ms-meta-right" }, [
+            el("span", { className: `log-status ${s.status || "ok"}`, textContent: statusText[s.status] || "確認済" }),
+            el("span", { className: "mq-date", textContent: s.checkedAt || "" }),
+          ]),
+        ])
+      );
+      dir.appendChild(
+        el("div", { className: "source-market-group" }, [
+          el("h3", { textContent: m.name }),
+          el("ul", { className: "source-links-list" }, lis),
+        ])
+      );
+    });
+
+    const marketNameMap = {};
+    ((state.data && state.data.markets) || []).forEach((m) => {
+      marketNameMap[m.id] = m.shortName;
+    });
+
+    ((state.data && state.data.fetchLog) || []).forEach((row) => {
+      logList.appendChild(
+        el("div", { className: "fetch-log-row" }, [
+          el("strong", { textContent: marketNameMap[row.market] || row.market }),
+          el("span", { className: `log-status ${row.status || "ok"}`, textContent: statusText[row.status] || row.status }),
+          el("span", { textContent: `${row.source}：${row.detail}` }),
+          el("span", { className: "mq-date", textContent: row.timestamp || "" }),
+        ])
+      );
+    });
+  }
+
+  /* ---- President 30-Second Share Memo Builder ---- */
+  function buildShareText() {
+    const d = state.data;
+    if (!d) return "";
+    const lines = [
+      `【ファインアトラス 5市場 鮮魚リアルタイム市況】`,
+      `更新：${d.updatedLabel || ""}`,
+      "",
+      `■ ひと目結論`,
+      d.executiveSummary ? d.executiveSummary.headline : "",
+      "",
+      "■ 5市場の最新状況",
+    ];
+    (d.markets || []).forEach((m) => {
+      lines.push(`・${m.name}（${m.dataDate}）：${(m.topFish || []).join(" / ")}`);
+    });
+    if (d.executiveSummary && d.executiveSummary.abundant && d.executiveSummary.abundant.length) {
+      lines.push("", "■ いま豊富・狙い目");
+      d.executiveSummary.abundant.slice(0, 3).forEach((s) => lines.push(`・${s}`));
+    }
+    if (d.executiveSummary && d.executiveSummary.tightOrHigh && d.executiveSummary.tightOrHigh.length) {
+      lines.push("", "■ 品薄・注意点");
+      d.executiveSummary.tightOrHigh.slice(0, 2).forEach((s) => lines.push(`・${s}`));
+    }
+    lines.push("", `詳細レーダー：${window.location.href}`);
+    return lines.join("\n");
+  }
+
+  function initShareModal() {
+    const modal = document.getElementById("shareModal");
+    const textarea = document.getElementById("shareTextarea");
+    const open = () => {
+      textarea.value = buildShareText();
+      modal.hidden = false;
+    };
+    const close = () => {
+      modal.hidden = true;
+    };
+    document.getElementById("btnOpenShare").addEventListener("click", open);
+    document.getElementById("btnCloseShare").addEventListener("click", close);
+    document.getElementById("btnCloseShareFooter").addEventListener("click", close);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) close();
+    });
+    document.getElementById("btnCopyShare").addEventListener("click", async () => {
+      const txt = textarea.value;
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast("共有メモをコピーしました（LINE・サイボウズに貼り付けできます）");
+      } catch (_) {
+        textarea.select();
+        document.execCommand("copy");
+        showToast("共有メモをコピーしました");
+      }
+    });
+  }
+
+  /* ---- Live Cache-Busted JSON Reload ---- */
+  async function reloadLiveData(manual) {
+    if (window.location.protocol === "file:") {
+      if (manual) showToast("ローカル表示中です（本番URLでは最新JSONを自動取得します）");
+      return;
+    }
+    try {
+      const resp = await fetch(`data/market_data.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const fresh = await resp.json();
+      if (fresh && Array.isArray(fresh.markets) && fresh.markets.length > 0) {
+        state.data = fresh;
+        renderAll();
+        if (manual) showToast(`最新データを反映しました（${fresh.updatedLabel}）`);
+      }
+    } catch (_) {
+      if (manual) showToast("通信を確認できなかったため、画面の最新データを維持しています");
+    }
+  }
+
+  function renderAll() {
+    renderHeaderAndBrief();
+    renderMarketFilterPills();
+    renderMarketDetails();
+    renderQuickChips();
+    renderCrossSearch();
+    renderTrends();
+    renderSourcesAndLog();
+  }
+
+  function initInteractions() {
+    document.getElementById("chkFocusOnly").addEventListener("change", (e) => {
+      state.focusOnly = e.target.checked;
+      renderMarketDetails();
+    });
+    document.getElementById("chkAbundantOnly").addEventListener("change", (e) => {
+      state.abundantOnly = e.target.checked;
+      renderMarketDetails();
+    });
+    const searchInput = document.getElementById("fishSearchInput");
+    searchInput.addEventListener("input", (e) => {
+      state.searchQuery = e.target.value;
+      renderQuickChips();
+      renderCrossSearch();
+    });
+    document.getElementById("btnClearSearch").addEventListener("click", () => {
+      state.searchQuery = "";
+      searchInput.value = "";
+      renderQuickChips();
+      renderCrossSearch();
+    });
+    document.getElementById("btnReloadLive").addEventListener("click", () => reloadLiveData(true));
+  }
+
+  /* ---- Bootstrap ---- */
+  document.addEventListener("DOMContentLoaded", () => {
+    initFontSwitcher();
+    initTabs();
+    initInteractions();
+    initShareModal();
+    if (state.data) {
+      renderAll();
+    }
+    reloadLiveData(false);
+  });
+})();

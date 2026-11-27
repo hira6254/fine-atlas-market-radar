@@ -1,0 +1,53 @@
+name: Update 5-Market Fish Radar
+
+on:
+  schedule:
+    # JST 08:30 (UTC 23:30) / JST 11:30 (UTC 02:30) / JST 17:30 (UTC 08:30)
+    - cron: "30 23 * * *"
+    - cron: "30 2 * * *"
+    - cron: "30 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-market-radar
+  cancel-in-progress: false
+
+jobs:
+  fetch-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install optional PDF parser (pypdf)
+        run: python3 -m pip install --quiet pypdf
+
+      - name: Run offline parser unit tests
+        run: python3 scripts/test_fetch_markets.py
+
+      - name: Fetch live 5-market seafood data
+        run: python3 scripts/fetch_markets.py
+
+      - name: Run deterministic validation gate
+        run: python3 scripts/validate_gate.py
+
+      - name: Commit and push updated data
+        run: |
+          git config user.name "fine-atlas-market-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/market_data.json data/history.json data.js
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            TS=$(TZ=Asia/Tokyo date "+%Y-%m-%d %H:%M JST")
+            git commit -m "chore(data): auto-update 5-market seafood radar ($TS)"
+            git push
+          fi
