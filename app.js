@@ -427,32 +427,31 @@
 
     const validDays = history.filter((h) => h.fukuokaTsushimaPrices && Object.keys(h.fukuokaTsushimaPrices).length > 0);
 
-    if (validDays.length >= 2) {
-      const W = 760;
-      const H = 260;
-      const padL = 62;
-      const padR = 28;
-      const padT = 22;
-      const padB = 38;
+    const buildMiniChart = (title, seriesList, minCeiling, stepUnit) => {
+      const W = 520;
+      const H = 230;
+      const padL = 64;
+      const padR = 26;
+      const padT = 26;
+      const padB = 34;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
 
-      let maxVal = 1500;
+      let maxVal = minCeiling;
       validDays.forEach((d) => {
-        seriesDefs.forEach((s) => {
+        seriesList.forEach((s) => {
           const v = d.fukuokaTsushimaPrices[s.key];
           if (typeof v === "number" && v > maxVal) maxVal = v;
         });
       });
-      maxVal = Math.ceil(maxVal / 1000) * 1000;
+      maxVal = Math.ceil((maxVal * 1.12) / stepUnit) * stepUnit;
 
       const svgNS = "http://www.w3.org/2000/svg";
       const svg = document.createElementNS(svgNS, "svg");
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
       svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", "福岡・対馬2便 主要魚種kg高値推移グラフ");
+      svg.setAttribute("aria-label", title);
 
-      // Grid lines
       const steps = 4;
       for (let i = 0; i <= steps; i++) {
         const y = padT + (plotH * i) / steps;
@@ -482,22 +481,20 @@
           : padL + (plotW * idx) / (validDays.length - 1);
       const yFor = (val) => padT + plotH * (1 - val / maxVal);
 
-      // X-axis labels
       validDays.forEach((d, idx) => {
         const x = xFor(idx);
         const txt = document.createElementNS(svgNS, "text");
         txt.setAttribute("x", String(x));
-        txt.setAttribute("y", String(H - 12));
+        txt.setAttribute("y", String(H - 10));
         txt.setAttribute("text-anchor", "middle");
-        txt.setAttribute("font-size", "12");
+        txt.setAttribute("font-size", "11.5");
         txt.setAttribute("font-weight", "700");
         txt.setAttribute("fill", "#334155");
         txt.textContent = d.label || d.date;
         svg.appendChild(txt);
       });
 
-      // Series lines & dots
-      seriesDefs.forEach((s) => {
+      seriesList.forEach((s, sIdx) => {
         const pts = [];
         validDays.forEach((d, idx) => {
           const v = d.fukuokaTsushimaPrices[s.key];
@@ -524,9 +521,10 @@
           c.setAttribute("stroke-width", "1.5");
           svg.appendChild(c);
 
+          const dy = sIdx === 2 ? 15 : -9;
           const vTxt = document.createElementNS(svgNS, "text");
           vTxt.setAttribute("x", p.x.toFixed(1));
-          vTxt.setAttribute("y", String(p.y - 8));
+          vTxt.setAttribute("y", String(p.y + dy));
           vTxt.setAttribute("text-anchor", "middle");
           vTxt.setAttribute("font-size", "10.5");
           vTxt.setAttribute("font-weight", "700");
@@ -536,7 +534,21 @@
         });
       });
 
-      chartWrap.appendChild(svg);
+      return el("div", { className: "chart-subcard" }, [
+        el("h3", { textContent: title }),
+        svg,
+      ]);
+    };
+
+    if (validDays.length >= 2) {
+      const bluefishSeries = seriesDefs.filter((s) => s.key !== "アラ(クエ)");
+      const luxurySeries = seriesDefs.filter((s) => s.key === "アラ(クエ)");
+      chartWrap.appendChild(
+        el("div", { className: "dual-charts-grid" }, [
+          buildMiniChart("青物・マグロ系（ブリ・ヨコワ・ヒラス）", bluefishSeries, 1600, 400),
+          buildMiniChart("高級根魚（アラ・クエ）", luxurySeries, 6000, 1000),
+        ])
+      );
 
       seriesDefs.forEach((s) => {
         legendWrap.appendChild(

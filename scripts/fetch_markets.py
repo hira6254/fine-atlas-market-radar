@@ -46,8 +46,9 @@ HISTORY_PATH = DATA_DIR / "history.json"
 DATA_JS_PATH = ROOT_DIR / "data.js"
 
 USER_AGENT = (
-    "Mozilla/5.0 (compatible; FineAtlasMarketRadar/1.0; "
-    "+https://github.com/hira6254/fine-atlas-market-radar)"
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36"
 )
 
 WEEKDAYS_JA = ["月", "火", "水", "木", "金", "土", "日"]
@@ -819,13 +820,19 @@ def update_tokyo(market: dict[str, Any], fetch_log: list[dict[str, str]], ts: st
             # 仲卸（dancyu）の旬魚ラインナップを末尾に追加
             tail_items = [it for it in market.get("items", []) if it["fish"] not in {c["fish"] for c in new_core} and it["fish"] not in ("マアジ", "ブリ・ワラサ", "マサバ", "カツオ", "ハマチ", "マイワシ", "スルメイカ", "サンマ")]
             market["items"] = new_core + tail_items[:5]
-            if sk_data["date"]:
-                market["dataDate"] = sk_data["date"]
+            qf_date = qf_data.get("date") if qf_data else None
+            sk_date = sk_data.get("date")
+            if qf_date and sk_date and qf_date > sk_date:
+                market["dataDate"] = f"{qf_date}（概況{sk_date[5:].replace('-', '/')}）"
+            elif qf_date:
+                market["dataDate"] = qf_date
+            elif sk_date:
+                market["dataDate"] = sk_date
             top_summary = "・".join(f"{r['fish']}（{r['tons']}t）" for r in market.get("volumeRanking", [])[:3])
             up_fish = [r["fish"] for r in sk_data["rows"] if r["qtyTrend"] == "up"]
             down_fish = [r["fish"] for r in sk_data["rows"] if r["qtyTrend"] == "down"]
             market["headline"] = (
-                f"{sk_data['date'] or '最新'}豊洲市場：{top_summary + '。' if top_summary else ''}"
+                f"{market['dataDate']} 豊洲市場：{top_summary + '。' if top_summary else ''}"
                 f"{'・'.join(up_fish[:4]) + 'が入荷増。' if up_fish else ''}"
                 f"{'・'.join(down_fish[:2]) + 'は入荷減。' if down_fish else ''}"
             ).strip()
@@ -848,6 +855,47 @@ def update_tokyo(market: dict[str, Any], fetch_log: list[dict[str, str]], ts: st
     # ソース確認日時を更新
     for s in market.get("sources", []):
         s["checkedAt"] = ts
+
+
+def parse_nagasaki_live_html(top_html: str, katsu_html: str = "", kinkai_html: str = "") -> dict[str, Any]:
+    """長崎魚市トップ＆活魚・近海物HTMLからリアルタイム日付・品目を抽出"""
+    top_txt = normalize_digits(strip_html(top_html))
+    m_dt = re.search(r"(\d{4})/(\d{1,2})/(\d{1,2})\s+(\d{1,2}:\d{2})\s*現在", top_txt)
+    iso_date = f"{int(m_dt.group(1)):04d}-{int(m_dt.group(2)):02d}-{int(m_dt.group(3)):02d}" if m_dt else None
+    time_str = m_dt.group(4) if m_dt else ""
+    links = {}
+    for m in re.finditer(r'href=["\']([^"\']*/market/\d+/?)["\'][^>]*>([^<]+)<', top_html):
+        href, label = m.group(1), strip_html(m.group(2)).strip()
+        if href.startswith("/"):
+            href = "https://sys.nagasaki-uo.co.jp" + href
+        elif not href.startswith("http"):
+            href = "https://sys.nagasaki-uo.co.jp/" + href.lstrip("./")
+        links[label] = href
+
+    items: list[dict[str, Any]] = []
+    for section_label, raw_page in (("活魚", katsu_html), ("近海", kinkai_html)):
+        if not raw_page:
+            continue
+        txt = normalize_digits(strip_html(raw_page))
+        for ln in txt.splitlines():
+            # 例: "ヒラス 2,200K/1,200-900-700" or "クエ 1入 130個/K4,000-3,500-2,500"
+            m_row = re.match(r"^([^\s\d]+(?:・[^\s\d]+)?)\s+(.*?)/K?([\d,]+)(?:-([\d,]+))?(?:-([\d,]+))?", ln)
+            if not m_row:
+                continue
+            fish = m_row.group(1).strip()
+            qty = m_row.group(2).strip()
+            vals = [int(v.replace(",", "")) for v in (m_row.group(3), m_row.group(4), m_row.group(5)) if v]
+            if not vals:
+                continue
+            items.append({
+                "fish": fish,
+                "section": section_label,
+                "quantity": qty or "入荷あり",
+                "priceHigh": max(vals),
+                "priceLow": min(vals),
+                "priceMid": sorted(vals)[len(vals) // 2],
+            })
+    return {"date": iso_date, "time": time_str, "links": links, "items": items}
 
 
 def update_fukuoka_and_tsushima(
@@ -977,8 +1025,37 @@ def update_fukuoka_and_tsushima(
             "timestamp": ts,
         })
 
-    # 3) 長崎魚市 鮮魚速報PDF（当日または前日のPDFを自動探索）
+    # 3) 長崎魚市 鮮魚速報（当日HTMLライブ相場＋PDF自動解析）
     try:
+        nagasaki_ok = False
+        try:
+            top_html = fetch_text("https://sys.nagasaki-uo.co.jp/", timeout=14)
+            live_meta = parse_nagasaki_live_html(top_html)
+            katsu_html = fetch_text(live_meta["links"]["活魚"], timeout=14) if "活魚" in live_meta["links"] else ""
+            kinkai_html = fetch_text(live_meta["links"]["近海物"], timeout=14) if "近海物" in live_meta["links"] else ""
+            live_parsed = parse_nagasaki_live_html(top_html, katsu_html, kinkai_html)
+            if live_parsed["items"]:
+                nagasaki_ok = True
+                date_str = live_parsed["date"] or now_jst().date().isoformat()
+                tsushima["dataDate"] = f"{date_str}（長崎{live_parsed['time']}現在）" if live_parsed["time"] else date_str
+                top_names = "・".join(f"{it['fish']}({it['quantity']})" for it in live_parsed["items"][:5])
+                tsushima["headline"] = f"長崎魚市 {date_str} {live_parsed['time']}現在：{top_names}ほか取引中。対馬・長崎近海の活魚・近海物が稼働。"
+                fetch_log.append({
+                    "market": "tsushima",
+                    "source": "長崎魚市 鮮魚速報（ライブHTML）",
+                    "status": "ok",
+                    "detail": f"{date_str} {live_parsed['time']}現在 活魚・近海{len(live_parsed['items'])}品目を取得",
+                    "timestamp": ts,
+                })
+        except Exception as html_exc:
+            fetch_log.append({
+                "market": "tsushima",
+                "source": "長崎魚市 鮮魚速報（ライブHTML）",
+                "status": "cached",
+                "detail": f"HTML取得スキップ（{type(html_exc).__name__}）",
+                "timestamp": ts,
+            })
+
         today = now_jst().date()
         parsed_nagasaki = None
         for offset in range(0, 4):
@@ -1002,10 +1079,11 @@ def update_fukuoka_and_tsushima(
                 if koami
                 else ""
             )
-            tsushima["headline"] = (
-                f"長崎魚市（{parsed_nagasaki['date']}）総入荷{nagasaki_tons}t{koami_txt}。"
-                f"福岡2便では対馬産ヒラス・ブリ・ヨコワ等が連日出荷中。"
-            )
+            if not nagasaki_ok:
+                tsushima["headline"] = (
+                    f"長崎魚市（{parsed_nagasaki['date']}）総入荷{nagasaki_tons}t{koami_txt}。"
+                    f"福岡2便では対馬産ヒラス・ブリ・ヨコワ等が連日出荷中。"
+                )
             fetch_log.append({
                 "market": "tsushima",
                 "source": "長崎魚市 鮮魚速報PDF",
@@ -1013,20 +1091,44 @@ def update_fukuoka_and_tsushima(
                 "detail": f"{parsed_nagasaki['date']} 合計{nagasaki_tons}t{koami_txt}をPDF解析",
                 "timestamp": ts,
             })
-        else:
+        elif not nagasaki_ok:
             fetch_log.append({
                 "market": "tsushima",
                 "source": "長崎魚市 鮮魚速報PDF",
                 "status": "cached",
-                "detail": "PDF解析スキップまたは未更新→前回確認データを保持",
+                "detail": "PDF未公開または休市日→前回確認データを保持",
                 "timestamp": ts,
             })
     except Exception as exc:
         fetch_log.append({
             "market": "tsushima",
-            "source": "長崎魚市 鮮魚速報PDF",
+            "source": "長崎魚市 鮮魚速報",
             "status": "cached",
             "detail": f"取得スキップ（{type(exc).__name__}）→前回確認データを保持",
+            "timestamp": ts,
+        })
+
+    # 4) 水産庁委託 JAFIC「本日の水揚げ情報」九州・長崎確認
+    try:
+        jafic_html = fetch_text("https://www.market.jafic.or.jp/today.htm", timeout=14)
+        jafic_txt = normalize_digits(strip_html(jafic_html))
+        m_jdate = re.search(r"作成[：:]\s*(\d{4})年(\d{1,2})月(\d{1,2})日", jafic_txt)
+        if m_jdate:
+            j_date = f"{int(m_jdate.group(1)):04d}-{int(m_jdate.group(2)):02d}-{int(m_jdate.group(3)):02d}"
+            has_nagasaki = ("長崎" in jafic_txt) or ("松浦" in jafic_txt)
+            fetch_log.append({
+                "market": "tsushima",
+                "source": "水産庁委託 JAFIC 本日の水揚げ情報",
+                "status": "ok",
+                "detail": f"{j_date} 作成データ取得（長崎・松浦含む九州産地{'確認済' if has_nagasaki else '掲載待ち'}）",
+                "timestamp": ts,
+            })
+    except Exception as exc:
+        fetch_log.append({
+            "market": "tsushima",
+            "source": "水産庁委託 JAFIC 本日の水揚げ情報",
+            "status": "cached",
+            "detail": f"取得スキップ（{type(exc).__name__}）",
             "timestamp": ts,
         })
 
@@ -1043,7 +1145,7 @@ def update_osaka(osaka: dict[str, Any], fetch_log: list[dict[str, str]], ts: str
         maint = parse_osaka_maintenance(city_html)
         if maint["isMaintenance"]:
             osaka["status"] = "fallback"
-            osaka["statusLabel"] = "市HPメンテ中→本場卸＆大阪湾で自動補完"
+            osaka["statusLabel"] = "市HPメンテ中・卸速報で補完"
         else:
             osaka["status"] = "live"
             osaka["statusLabel"] = "市公式HP復旧・自動取得"

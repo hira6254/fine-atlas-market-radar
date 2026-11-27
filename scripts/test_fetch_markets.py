@@ -169,6 +169,17 @@ class TestMarketParsers(unittest.TestCase):
         self.assertEqual(merged[0]["toyosuTopTons"]["アジ"], 21.1)
         self.assertEqual(merged[0]["nagasakiTotalTons"], 29.6)
 
+    def test_parse_nagasaki_live_html(self) -> None:
+        top = '<p>2026/11/27 07:22 現在</p><a href="/market/2026112700028/">活魚</a><a href="/market/2026112700011/">近海物</a>'
+        katsu = "<p>ヒラス 2,200Ｋ/1,200-900-700<br>白アマ 180Ｋ/20,000-7,000-3,500</p>"
+        kinkai = "<p>クエ 1入 130個/Ｋ4,000-3,500-2,500</p>"
+        res = fm.parse_nagasaki_live_html(top, katsu, kinkai)
+        self.assertEqual(res["date"], "2026-11-27")
+        self.assertEqual(res["time"], "07:22")
+        self.assertEqual(len(res["items"]), 3)
+        self.assertEqual(res["items"][1]["fish"], "白アマ")
+        self.assertEqual(res["items"][1]["priceHigh"], 20000)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
