@@ -3,8 +3,8 @@
 window.MARKET_RADAR_DATA = {
   "schemaVersion": "1.0.0",
   "appTitle": "ファインアトラス｜5市場 鮮魚リアルタイム市況レーダー",
-  "updatedAt": "2026-11-28T19:42:54+09:00",
-  "updatedLabel": "2026年11月28日(土) 19:42 JST",
+  "updatedAt": "2026-11-29T02:06:37+09:00",
+  "updatedLabel": "2026年11月29日(日) 02:06 JST",
   "nextScheduledUpdate": "毎日 08:30 / 11:30 / 17:30（自動巡回更新）",
   "executiveSummary": {
     "headline": "豊洲トップはアジ（17.2t）。対馬・九州の青物（ヒラス・ブリ・ヨコワ・サバ）と大阪のサワラ・養殖トラフグ、京都舞鶴の天然ブリ・カニが主役。",
@@ -19,7 +19,7 @@ window.MARKET_RADAR_DATA = {
       "大阪市中央卸売市場（本場・東部）：市公式HPメンテ停止中のため本場卸（うおいち・大水）＆大阪湾速報で自動補完中"
     ],
     "fineAtlasFocus": [
-      "対馬・長崎：ヒラス・ブリ・ワラサ・ヨコワ・キハダが流通中（福岡2便・長崎魚市で連日確認）",
+      "対馬・長崎：ヒラス・ブリ、ワラサ・ヨコワ・キハダ・本ガツオが流通中（福岡2便・長崎魚市で連日確認）",
       "京都・日本海：活〆天然ブリ（定置網）・舞鶴かに・間人ガニ（ズワイガニ）／コッペガニ・アジ（小）・沖アジ・ヒラアジ・ヒラマサ・ツバス・ハマチ・カンパチ幼魚（舞鶴港直結・京都中央市場）",
       "大阪・関西商材：サワラ・サゴシ・養殖トラフグ・マサバ・ゴマサバが仕入れ・提案の軸"
     ]
@@ -285,25 +285,25 @@ window.MARKET_RADAR_DATA = {
           "name": "豊洲入荷予定番付（東京都市場日報準拠／Quickfish）",
           "url": "https://quickfishsystem.com/",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         },
         {
           "name": "日刊水産経済新聞（豊洲市場概況）",
           "url": "https://www.suikei.co.jp/cat/statistics/markets",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         },
         {
           "name": "東京都中央卸売市場日報（公式）",
           "url": "https://www.shijou-nippo.metro.tokyo.lg.jp/",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         },
         {
           "name": "豊洲市場ドットコム 本日の鮮魚",
           "url": "https://www.dancyu.com/user/collection/1015",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         }
       ]
     },
@@ -315,13 +315,13 @@ window.MARKET_RADAR_DATA = {
       "order": 2,
       "status": "live",
       "statusLabel": "毎日自動取得",
-      "dataDate": "2026-11-27",
+      "dataDate": "2026-11-28",
       "notice": "",
-      "headline": "2026-11-27 福岡魚市場2便で27品目の実取引を確認。ヒラス・ブリ・ワラサ・ヨコワ・キハダほか入荷。",
+      "headline": "2026-11-28 福岡魚市場2便で27品目の実取引を確認。ヒラス・ブリ、ワラサ・ヨコワ・キハダ・本ガツオほか入荷。",
       "topFish": [
-        "ヒラス 400〜1,000円/kg",
-        "ブリ 600〜1,100円/kg",
-        "ワラサ 500〜1,100円/kg"
+        "ヒラス 100〜1,200円/kg",
+        "ブリ、ワラサ 500〜1,100円/kg",
+        "ヨコワ 500〜1,500円/kg"
       ],
       "volumeRanking": [],
       "items": [
@@ -329,38 +329,21 @@ window.MARKET_RADAR_DATA = {
           "fish": "ヒラス",
           "category": "青物",
           "origin": "産地対馬外",
-          "quantity": "2便実績（5k以上, 4~3k, 3k未満）",
-          "priceRange": "400〜1,000円/kg",
-          "priceLow": 400,
-          "priceMid": 725,
-          "priceHigh": 1000,
+          "quantity": "2便実績（5k以上, 3~4k, 3k未満）",
+          "priceRange": "100〜1,200円/kg",
+          "priceLow": 100,
+          "priceMid": 642,
+          "priceHigh": 1200,
           "unit": "円/kg",
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地対馬外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
-          "fish": "ブリ",
-          "category": "青物",
-          "origin": "産地対馬外",
-          "quantity": "2便実績（2入）",
-          "priceRange": "600〜1,100円/kg",
-          "priceLow": 600,
-          "priceMid": 850,
-          "priceHigh": 1100,
-          "unit": "円/kg",
-          "supplyTrend": "stable",
-          "supplyLabel": "入荷中",
-          "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
-          "sourceName": "福岡魚市場2便（対馬漁業無線局）"
-        },
-        {
-          "fish": "ワラサ",
+          "fish": "ブリ、ワラサ",
           "category": "青物",
           "origin": "産地対馬外",
           "quantity": "2便実績（2~4入）",
@@ -372,25 +355,25 @@ window.MARKET_RADAR_DATA = {
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地対馬外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
           "fish": "ヨコワ",
           "category": "マグロ",
           "origin": "産地対馬外",
-          "quantity": "2便実績（9k, 8k, 7k）",
-          "priceRange": "700〜1,500円/kg",
-          "priceLow": 700,
-          "priceMid": 1086,
+          "quantity": "2便実績（9~10k, 8k, 7k）",
+          "priceRange": "500〜1,500円/kg",
+          "priceLow": 500,
+          "priceMid": 998,
           "priceHigh": 1500,
           "unit": "円/kg",
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地対馬外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -398,50 +381,33 @@ window.MARKET_RADAR_DATA = {
           "category": "マグロ",
           "origin": "産地対馬外",
           "quantity": "2便実績",
-          "priceRange": "500〜1,000円/kg",
+          "priceRange": "500〜800円/kg",
           "priceLow": 500,
-          "priceMid": 750,
-          "priceHigh": 1000,
+          "priceMid": 650,
+          "priceHigh": 800,
           "unit": "円/kg",
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地対馬外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
-          "fish": "コシナガ",
-          "category": "マグロ",
-          "origin": "産地対馬外",
-          "quantity": "2便実績",
-          "priceRange": "800〜1,100円/kg",
-          "priceLow": 800,
-          "priceMid": 1000,
-          "priceHigh": 1100,
-          "unit": "円/kg",
-          "supplyTrend": "stable",
-          "supplyLabel": "入荷中",
-          "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
-          "sourceName": "福岡魚市場2便（対馬漁業無線局）"
-        },
-        {
-          "fish": "本カツオ",
-          "category": "旬魚・回遊",
+          "fish": "本ガツオ",
+          "category": "鮮魚",
           "origin": "産地対馬外",
           "quantity": "2便実績（（釣物））",
-          "priceRange": "1,300〜2,100円/kg",
-          "priceLow": 1300,
-          "priceMid": 2000,
-          "priceHigh": 2100,
+          "priceRange": "800〜1,800円/kg",
+          "priceLow": 800,
+          "priceMid": 1500,
+          "priceHigh": 1800,
           "unit": "円/kg",
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地対馬外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -449,16 +415,33 @@ window.MARKET_RADAR_DATA = {
           "category": "鮮魚",
           "origin": "産地対馬外",
           "quantity": "2便実績（3入, 4入, 5入）",
-          "priceRange": "5,000〜15,000円/箱",
-          "priceLow": 5000,
-          "priceMid": 7750,
-          "priceHigh": 15000,
+          "priceRange": "4,000〜10,000円/箱",
+          "priceLow": 4000,
+          "priceMid": 5375,
+          "priceHigh": 10000,
           "unit": "円/箱",
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地対馬外）実取引相場。",
+          "dataDate": "2026-11-28",
+          "sourceName": "福岡魚市場2便（対馬漁業無線局）"
+        },
+        {
+          "fish": "コシナガ",
+          "category": "マグロ",
+          "origin": "産地壱岐外",
+          "quantity": "2便実績",
+          "priceRange": "800〜1,200円/kg",
+          "priceLow": 800,
+          "priceMid": 1000,
+          "priceHigh": 1200,
+          "unit": "円/kg",
+          "supplyTrend": "stable",
+          "supplyLabel": "入荷中",
+          "isFineAtlasFocus": false,
+          "note": "福岡魚市2便（2026-11-28・産地壱岐外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -466,16 +449,16 @@ window.MARKET_RADAR_DATA = {
           "category": "白身・近海",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "500〜1,300円/kg",
-          "priceLow": 500,
-          "priceMid": 900,
+          "priceRange": "300〜1,300円/kg",
+          "priceLow": 300,
+          "priceMid": 800,
           "priceHigh": 1300,
           "unit": "円/kg",
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地長崎外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地長崎外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -483,33 +466,50 @@ window.MARKET_RADAR_DATA = {
           "category": "鮮魚",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "800〜1,500円/kg",
+          "priceRange": "800〜1,700円/kg",
           "priceLow": 800,
-          "priceMid": 1150,
-          "priceHigh": 1500,
+          "priceMid": 1250,
+          "priceHigh": 1700,
           "unit": "円/kg",
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": false,
-          "note": "福岡魚市2便（2026-11-27・産地長崎外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地長崎外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
-          "fish": "シイラ",
-          "category": "鮮魚",
+          "fish": "カマス",
+          "category": "白身・近海",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "300〜800円/kg",
-          "priceLow": 300,
-          "priceMid": 550,
-          "priceHigh": 800,
+          "priceRange": "400〜4,000円/kg",
+          "priceLow": 400,
+          "priceMid": 2200,
+          "priceHigh": 4000,
           "unit": "円/kg",
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": false,
-          "note": "福岡魚市2便（2026-11-27・産地長崎外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地長崎外）実取引相場。",
+          "dataDate": "2026-11-28",
+          "sourceName": "福岡魚市場2便（対馬漁業無線局）"
+        },
+        {
+          "fish": "金時",
+          "category": "鮮魚",
+          "origin": "産地長崎外",
+          "quantity": "2便実績",
+          "priceRange": "800〜1,400円/kg",
+          "priceLow": 800,
+          "priceMid": 1100,
+          "priceHigh": 1400,
+          "unit": "円/kg",
+          "supplyTrend": "stable",
+          "supplyLabel": "入荷中",
+          "isFineAtlasFocus": false,
+          "note": "福岡魚市2便（2026-11-28・産地長崎外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -517,16 +517,16 @@ window.MARKET_RADAR_DATA = {
           "category": "高級根魚",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "2,000〜4,800円/kg",
-          "priceLow": 2000,
-          "priceMid": 3400,
-          "priceHigh": 4800,
+          "priceRange": "2,500〜5,300円/kg",
+          "priceLow": 2500,
+          "priceMid": 3900,
+          "priceHigh": 5300,
           "unit": "円/kg",
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地長崎外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地長崎外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -534,16 +534,16 @@ window.MARKET_RADAR_DATA = {
           "category": "高級根魚",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "1,500〜2,300円/kg",
-          "priceLow": 1500,
-          "priceMid": 1900,
-          "priceHigh": 2300,
+          "priceRange": "800〜2,600円/kg",
+          "priceLow": 800,
+          "priceMid": 1700,
+          "priceHigh": 2600,
           "unit": "円/kg",
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地長崎外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地長崎外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -551,16 +551,16 @@ window.MARKET_RADAR_DATA = {
           "category": "高級根魚",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "800〜2,800円/kg",
-          "priceLow": 800,
-          "priceMid": 1800,
-          "priceHigh": 2800,
+          "priceRange": "300〜600円/kg",
+          "priceLow": 300,
+          "priceMid": 450,
+          "priceHigh": 600,
           "unit": "円/kg",
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地長崎外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地長崎外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -568,23 +568,6 @@ window.MARKET_RADAR_DATA = {
           "category": "高級根魚",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "600〜2,000円/kg",
-          "priceLow": 600,
-          "priceMid": 1300,
-          "priceHigh": 2000,
-          "unit": "円/kg",
-          "supplyTrend": "stable",
-          "supplyLabel": "入荷中",
-          "isFineAtlasFocus": false,
-          "note": "福岡魚市2便（2026-11-27・産地長崎外）実取引相場。",
-          "dataDate": "2026-11-27",
-          "sourceName": "福岡魚市場2便（対馬漁業無線局）"
-        },
-        {
-          "fish": "オオモンハタ",
-          "category": "高級根魚",
-          "origin": "産地長崎外",
-          "quantity": "2便実績",
           "priceRange": "1,300〜2,000円/kg",
           "priceLow": 1300,
           "priceMid": 1650,
@@ -592,9 +575,9 @@ window.MARKET_RADAR_DATA = {
           "unit": "円/kg",
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
-          "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地長崎外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "isFineAtlasFocus": false,
+          "note": "福岡魚市2便（2026-11-28・産地長崎外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -602,16 +585,16 @@ window.MARKET_RADAR_DATA = {
           "category": "鮮魚",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "1,300〜2,000円/kg",
-          "priceLow": 1300,
-          "priceMid": 1650,
-          "priceHigh": 2000,
+          "priceRange": "1,500〜2,500円/kg",
+          "priceLow": 1500,
+          "priceMid": 2000,
+          "priceHigh": 2500,
           "unit": "円/kg",
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": false,
-          "note": "福岡魚市2便（2026-11-27・産地長崎外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地長崎外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -619,16 +602,33 @@ window.MARKET_RADAR_DATA = {
           "category": "鮮魚",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "1,500〜2,800円/kg",
+          "priceRange": "1,500〜3,000円/kg",
           "priceLow": 1500,
-          "priceMid": 2150,
-          "priceHigh": 2800,
+          "priceMid": 2250,
+          "priceHigh": 3000,
           "unit": "円/kg",
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": false,
-          "note": "福岡魚市2便（2026-11-27・産地長崎外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地長崎外）実取引相場。",
+          "dataDate": "2026-11-28",
+          "sourceName": "福岡魚市場2便（対馬漁業無線局）"
+        },
+        {
+          "fish": "ヤヒロ",
+          "category": "鮮魚",
+          "origin": "産地長崎外",
+          "quantity": "2便実績",
+          "priceRange": "800〜2,000円/kg",
+          "priceLow": 800,
+          "priceMid": 1400,
+          "priceHigh": 2000,
+          "unit": "円/kg",
+          "supplyTrend": "stable",
+          "supplyLabel": "入荷中",
+          "isFineAtlasFocus": false,
+          "note": "福岡魚市2便（2026-11-28・産地長崎外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         }
       ],
@@ -637,25 +637,25 @@ window.MARKET_RADAR_DATA = {
           "name": "福岡魚市場 入荷状況報告書一覧（11/27PDF公開）",
           "url": "https://www.fukuuo.co.jp/report/",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         },
         {
           "name": "福岡魚市場 市況速報一覧（11/26PDF公開）",
           "url": "https://www.fukuuo.co.jp/bulletin/",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         },
         {
           "name": "福岡中央魚市場 卸売情報",
           "url": "https://nagahamafish.sub.jp/market-release/chuuou/orosikekka.html",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         },
         {
           "name": "福岡魚市2便 リアルタイム相場（対馬漁業無線局）",
           "url": "http://tusimamusenn.blog85.fc2.com/?pc",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         }
       ]
     },
@@ -667,13 +667,13 @@ window.MARKET_RADAR_DATA = {
       "order": 3,
       "status": "live",
       "statusLabel": "毎日自動取得",
-      "dataDate": "2026-11-28（長崎11:44現在）",
+      "dataDate": "2026-11-28",
       "notice": "対馬単独のWeb日報がないため、対馬の水揚げが即日出荷される「福岡魚市場2便（産地対馬外）」「長崎魚市（対馬小網物・運搬物）」「名古屋市況」からリアルタイム追跡しています。",
-      "headline": "長崎魚市 2026-11-28 11:44現在：タイ(160K)・ヒラス(3,120K)・ヤズ(950K)・ネリ(190K)・ネリゴ(600K)ほか取引中。対馬・長崎近海の活魚・近海物が稼働。",
+      "headline": "長崎魚市（2026-11-28）総入荷287.1t（対馬小網物7隻・7100箱・127.8t含む）。福岡2便では対馬産ヒラス・ブリ・ヨコワ等が連日出荷中。",
       "topFish": [
-        "ヒラス 400〜1,000円/kg",
-        "ブリ 600〜1,100円/kg",
-        "ワラサ 500〜1,100円/kg"
+        "ヒラス 100〜1,200円/kg",
+        "ブリ、ワラサ 500〜1,100円/kg",
+        "ヨコワ 500〜1,500円/kg"
       ],
       "volumeRanking": [],
       "items": [
@@ -681,38 +681,21 @@ window.MARKET_RADAR_DATA = {
           "fish": "ヒラス",
           "category": "青物",
           "origin": "産地対馬外",
-          "quantity": "2便実績（5k以上, 4~3k, 3k未満）",
-          "priceRange": "400〜1,000円/kg",
-          "priceLow": 400,
-          "priceMid": 725,
-          "priceHigh": 1000,
+          "quantity": "2便実績（5k以上, 3~4k, 3k未満）",
+          "priceRange": "100〜1,200円/kg",
+          "priceLow": 100,
+          "priceMid": 642,
+          "priceHigh": 1200,
           "unit": "円/kg",
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地対馬外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
-          "fish": "ブリ",
-          "category": "青物",
-          "origin": "産地対馬外",
-          "quantity": "2便実績（2入）",
-          "priceRange": "600〜1,100円/kg",
-          "priceLow": 600,
-          "priceMid": 850,
-          "priceHigh": 1100,
-          "unit": "円/kg",
-          "supplyTrend": "stable",
-          "supplyLabel": "入荷中",
-          "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
-          "sourceName": "福岡魚市場2便（対馬漁業無線局）"
-        },
-        {
-          "fish": "ワラサ",
+          "fish": "ブリ、ワラサ",
           "category": "青物",
           "origin": "産地対馬外",
           "quantity": "2便実績（2~4入）",
@@ -724,25 +707,25 @@ window.MARKET_RADAR_DATA = {
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地対馬外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
           "fish": "ヨコワ",
           "category": "マグロ",
           "origin": "産地対馬外",
-          "quantity": "2便実績（9k, 8k, 7k）",
-          "priceRange": "700〜1,500円/kg",
-          "priceLow": 700,
-          "priceMid": 1086,
+          "quantity": "2便実績（9~10k, 8k, 7k）",
+          "priceRange": "500〜1,500円/kg",
+          "priceLow": 500,
+          "priceMid": 998,
           "priceHigh": 1500,
           "unit": "円/kg",
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地対馬外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -750,50 +733,33 @@ window.MARKET_RADAR_DATA = {
           "category": "マグロ",
           "origin": "産地対馬外",
           "quantity": "2便実績",
-          "priceRange": "500〜1,000円/kg",
+          "priceRange": "500〜800円/kg",
           "priceLow": 500,
-          "priceMid": 750,
-          "priceHigh": 1000,
+          "priceMid": 650,
+          "priceHigh": 800,
           "unit": "円/kg",
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地対馬外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
-          "fish": "コシナガ",
-          "category": "マグロ",
-          "origin": "産地対馬外",
-          "quantity": "2便実績",
-          "priceRange": "800〜1,100円/kg",
-          "priceLow": 800,
-          "priceMid": 1000,
-          "priceHigh": 1100,
-          "unit": "円/kg",
-          "supplyTrend": "stable",
-          "supplyLabel": "入荷中",
-          "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
-          "sourceName": "福岡魚市場2便（対馬漁業無線局）"
-        },
-        {
-          "fish": "本カツオ",
-          "category": "旬魚・回遊",
+          "fish": "本ガツオ",
+          "category": "鮮魚",
           "origin": "産地対馬外",
           "quantity": "2便実績（（釣物））",
-          "priceRange": "1,300〜2,100円/kg",
-          "priceLow": 1300,
-          "priceMid": 2000,
-          "priceHigh": 2100,
+          "priceRange": "800〜1,800円/kg",
+          "priceLow": 800,
+          "priceMid": 1500,
+          "priceHigh": 1800,
           "unit": "円/kg",
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地対馬外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -801,16 +767,33 @@ window.MARKET_RADAR_DATA = {
           "category": "鮮魚",
           "origin": "産地対馬外",
           "quantity": "2便実績（3入, 4入, 5入）",
-          "priceRange": "5,000〜15,000円/箱",
-          "priceLow": 5000,
-          "priceMid": 7750,
-          "priceHigh": 15000,
+          "priceRange": "4,000〜10,000円/箱",
+          "priceLow": 4000,
+          "priceMid": 5375,
+          "priceHigh": 10000,
           "unit": "円/箱",
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-11-27・産地対馬外）実取引相場。",
-          "dataDate": "2026-11-27",
+          "note": "福岡魚市2便（2026-11-28・産地対馬外）実取引相場。",
+          "dataDate": "2026-11-28",
+          "sourceName": "福岡魚市場2便（対馬漁業無線局）"
+        },
+        {
+          "fish": "アラ",
+          "category": "高級根魚",
+          "origin": "産地長崎外",
+          "quantity": "2便実績",
+          "priceRange": "2,500〜5,300円/kg",
+          "priceLow": 2500,
+          "priceMid": 3900,
+          "priceHigh": 5300,
+          "unit": "円/kg",
+          "supplyTrend": "stable",
+          "supplyLabel": "入荷中",
+          "isFineAtlasFocus": true,
+          "note": "福岡魚市2便（2026-11-28・産地長崎外）実取引相場。",
+          "dataDate": "2026-11-28",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -887,19 +870,19 @@ window.MARKET_RADAR_DATA = {
           "name": "対馬漁業無線局（福岡2便・1便・名古屋市況）",
           "url": "http://tusimamusenn.blog85.fc2.com/?pc",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         },
         {
           "name": "長崎魚市 鮮魚速報（当日朝リアルタイムPDF）",
           "url": "https://sys.nagasaki-uo.co.jp/",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         },
         {
           "name": "水産庁委託 本日の水揚げ情報（JAFIC）",
           "url": "https://www.market.jafic.or.jp/today.htm",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         }
       ]
     },
@@ -1097,25 +1080,25 @@ window.MARKET_RADAR_DATA = {
           "name": "株式会社うおいち 商品情報（大阪本場最大手卸）",
           "url": "https://www.uoichi.co.jp/products_strategy_allview.html",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         },
         {
           "name": "大阪市中央卸売市場 市況情報（現在メンテ停止中）",
           "url": "https://www.city.osaka.lg.jp/shijo/page/0000689964.html",
           "status": "maintenance",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         },
         {
           "name": "大阪府中央卸売市場（茨木）日報",
           "url": "https://osakafu-ichiba.jp/statistics/index.cgi?key=55",
           "status": "delayed",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         },
         {
           "name": "大阪湾・明石海峡リアルタイム海況（釣割・海蓮丸等）",
           "url": "https://www.chowari.jp/catcharea/?area=27&fish=316",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         }
       ]
     },
@@ -1279,25 +1262,25 @@ window.MARKET_RADAR_DATA = {
           "name": "京都府漁業協同組合（今日の漁模様）",
           "url": "http://ktgyokyo.jf-net.ne.jp/news/",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         },
         {
           "name": "舞鶴旬工房（舞鶴港直結・生魚入荷状況）",
           "url": "https://bellmart-iida.com/blog",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         },
         {
           "name": "京都高田商店（京都市中央卸売市場仲卸）",
           "url": "https://www.takada-shouten.jp/list.php?c_id=1",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         },
         {
           "name": "魚ポチ（京都舞鶴 産地直送おすすめ）",
           "url": "https://uopochi.jp/",
           "status": "ok",
-          "checkedAt": "2026年11月28日(土) 19:42 JST"
+          "checkedAt": "2026年11月29日(日) 02:06 JST"
         }
       ]
     }
@@ -1368,6 +1351,25 @@ window.MARKET_RADAR_DATA = {
       },
       "nagasakiTotalTons": 287.1,
       "highlights": "2026-11-28（概況11/27） 豊洲市場：アジ（17.2t）・ブリ・ワラサ（13.8t）・ハマチ（12.8t）。 2026-11-27 福岡魚市場2便で27品目の実取引を確認。ヒラス・ブリ・ワラサ・ヨコワ・キハダほか入荷。"
+    },
+    {
+      "date": "2026-11-28",
+      "label": "11/28(土)",
+      "toyosuTopTons": {
+        "アジ": 17.2,
+        "ブリ・ワラサ": 13.8,
+        "ハマチ": 12.8,
+        "サケマス類": 11.6,
+        "カツオ": 11.0,
+        "サバ": 10.1
+      },
+      "fukuokaTsushimaPrices": {
+        "ヒラス(5kg超)": 1200,
+        "ヨコワ(7kg)": 998,
+        "アラ(クエ)": 5300
+      },
+      "nagasakiTotalTons": 287.1,
+      "highlights": "2026-11-28（概況11/27） 豊洲市場：アジ（17.2t）・ブリ・ワラサ（13.8t）・ハマチ（12.8t）。 2026-11-28 福岡魚市場2便で27品目の実取引を確認。ヒラス・ブリ、ワラサ・ヨコワ・キハダ・本ガツオほか入荷。"
     }
   ],
   "fetchLog": [
@@ -1376,77 +1378,70 @@ window.MARKET_RADAR_DATA = {
       "source": "Quickfish豊洲入荷番付（都日報準拠）",
       "status": "ok",
       "detail": "2026-11-28 予定数量トップ6取得（1位:アジ 17.2t）",
-      "timestamp": "2026年11月28日(土) 19:42 JST"
+      "timestamp": "2026年11月29日(日) 02:06 JST"
     },
     {
       "market": "tokyo",
       "source": "日刊水産経済新聞 豊洲市場概況",
       "status": "ok",
       "detail": "2026-11-27 主要7魚種を取得",
-      "timestamp": "2026年11月28日(土) 19:42 JST"
+      "timestamp": "2026年11月29日(日) 02:06 JST"
     },
     {
       "market": "fukuoka",
       "source": "対馬漁業無線局（福岡魚市2便）",
-      "status": "cached",
-      "detail": "取得スキップ（HTTPError）→前回確認データを保持",
-      "timestamp": "2026年11月28日(土) 19:42 JST"
+      "status": "ok",
+      "detail": "2026-11-28 27品目の実取引kg単価を取得",
+      "timestamp": "2026年11月29日(日) 02:06 JST"
     },
     {
       "market": "fukuoka",
       "source": "福岡魚市場 入荷状況報告書PDF",
       "status": "cached",
       "detail": "取得スキップ（URLError）",
-      "timestamp": "2026年11月28日(土) 19:42 JST"
-    },
-    {
-      "market": "tsushima",
-      "source": "長崎魚市 鮮魚速報（ライブHTML）",
-      "status": "ok",
-      "detail": "2026-11-28 11:44現在 活魚・近海22品目を取得",
-      "timestamp": "2026年11月28日(土) 19:42 JST"
+      "timestamp": "2026年11月29日(日) 02:06 JST"
     },
     {
       "market": "tsushima",
       "source": "長崎魚市 鮮魚速報PDF",
       "status": "ok",
       "detail": "2026-11-28 合計287.1t（対馬小網物7隻・7100箱・127.8t含む）をPDF解析",
-      "timestamp": "2026年11月28日(土) 19:42 JST"
+      "timestamp": "2026年11月29日(日) 02:06 JST"
     },
     {
       "market": "tsushima",
       "source": "水産庁委託 JAFIC 本日の水揚げ情報",
       "status": "cached",
       "detail": "取得スキップ（URLError）",
-      "timestamp": "2026年11月28日(土) 19:42 JST"
+      "timestamp": "2026年11月29日(日) 02:06 JST"
     },
     {
       "market": "osaka",
       "source": "大阪市中央卸売市場 市況HP",
       "status": "maintenance",
       "detail": "大阪市中央卸売市場 市況HPは現在メンテ停止中（場内掲示のみ）→本場卸＆大阪湾速報で自動補完",
-      "timestamp": "2026年11月28日(土) 19:42 JST"
+      "timestamp": "2026年11月29日(日) 02:06 JST"
     },
     {
       "market": "osaka",
       "source": "株式会社うおいち（大阪本場最大手卸）",
       "status": "ok",
       "detail": "商品情報 2026年12月号 より主要18魚種の最新入荷・相場概況を確認",
-      "timestamp": "2026年11月28日(土) 19:42 JST"
+      "timestamp": "2026年11月29日(日) 02:06 JST"
     },
     {
       "market": "kyoto",
       "source": "舞鶴旬工房（舞鶴港直結・生魚入荷状況）",
       "status": "cached",
       "detail": "取得スキップ（HTTPError）→前回確認データを保持",
-      "timestamp": "2026年11月28日(土) 19:42 JST"
+      "timestamp": "2026年11月29日(日) 02:06 JST"
     },
     {
       "market": "kyoto",
       "source": "京都府漁業協同組合（今日の漁模様）",
       "status": "ok",
       "detail": "最新『漁模様（2026-11-26）』掲載を確認",
-      "timestamp": "2026年11月28日(土) 19:42 JST"
+      "timestamp": "2026年11月29日(日) 02:06 JST"
     }
   ]
 };
