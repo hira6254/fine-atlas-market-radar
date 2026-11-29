@@ -3,8 +3,8 @@
 window.MARKET_RADAR_DATA = {
   "schemaVersion": "1.0.0",
   "appTitle": "ファインアトラス｜5市場 鮮魚リアルタイム市況レーダー",
-  "updatedAt": "2026-11-29T19:48:03+09:00",
-  "updatedLabel": "2026年11月29日(日) 19:48 JST",
+  "updatedAt": "2026-11-30T02:06:13+09:00",
+  "updatedLabel": "2026年11月30日(月) 02:06 JST",
   "nextScheduledUpdate": "毎日 08:30 / 11:30 / 17:30（自動巡回更新）",
   "executiveSummary": {
     "headline": "豊洲トップはアジ（17.2t）。主力高級魚（甘鯛・金目鯛・穴子・のどぐろ）も各市場の公式実績を自動集約中。対馬・福岡の青物＆底物、大阪のキンメ・アマダイ・サワラ、京都舞鶴の天然ブリ・カニが主役。",
@@ -35,9 +35,9 @@ window.MARKET_RADAR_DATA = {
       "order": 1,
       "status": "live",
       "statusLabel": "毎日自動取得",
-      "dataDate": "2026-11-28（概況11/27）",
+      "dataDate": "2026-11-27",
       "notice": "",
-      "headline": "2026-11-28（概況11/27） 豊洲市場：アジ（17.2t）・ブリ・ワラサ（13.8t）・ハマチ（12.8t）。主力高級魚（アマダイ・キンメダイ・活アナゴ）も日報実績を反映。",
+      "headline": "2026-11-27 豊洲市場：アジ（17.2t）・ブリ・ワラサ（13.8t）・ハマチ（12.8t）。主力高級魚（アマダイ・キンメダイ・活アナゴ）も日報実績を反映。",
       "topFish": [
         "アジ 17.2t",
         "ブリ・ワラサ 13.8t",
@@ -141,7 +141,7 @@ window.MARKET_RADAR_DATA = {
           "supplyTrend": "tight",
           "supplyLabel": "やや少なめ↓",
           "isFineAtlasFocus": true,
-          "note": "豊洲日報は相対単価非掲載のため直近月報平均を参考表示（数量は日別実測）。 今週(27日~28日)の1日当たり平均は、先週(20日~26日)から横ばいの3,403キロ。昨年の同時期よりは約3割方少ない。 豊洲仲卸でも長崎県対馬産「穴子（開き）小サイズ」（11/30出荷）流通確認。",
+          "note": "豊洲日報は相対単価非掲載のため直近月報平均を参考表示（数量は日別実測）。 今週(27日~28日)の1日当たり平均は、先週(20日~26日)から横ばいの3,403キロ。昨年の同時期よりは約3割方少ない。 豊洲仲卸でも長崎県対馬産「穴子（開き）小サイズ」（12/1出荷）流通確認。",
           "dataDate": "2026-11-28",
           "sourceName": "東京都中央卸売市場日報（豊洲・日別実績）"
         },
@@ -193,7 +193,7 @@ window.MARKET_RADAR_DATA = {
           "supplyLabel": "仲卸流通中",
           "isFineAtlasFocus": true,
           "note": "豊洲市場ドットコム仲卸売場でのどぐろ関連11件の流通を確認（市場日報非集計品目の補完）。",
-          "dataDate": "2026-11-29",
+          "dataDate": "2026-11-30",
           "sourceName": "豊洲市場ドットコム（仲卸売場）"
         },
         {
@@ -389,31 +389,31 @@ window.MARKET_RADAR_DATA = {
           "name": "豊洲入荷予定番付（東京都市場日報準拠／Quickfish）",
           "url": "https://quickfishsystem.com/",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         },
         {
           "name": "日刊水産経済新聞（豊洲市場概況）",
           "url": "https://www.suikei.co.jp/cat/statistics/markets",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         },
         {
           "name": "東京都中央卸売市場日報（公式）",
           "url": "https://www.shijou-nippo.metro.tokyo.lg.jp/",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         },
         {
           "name": "豊洲市場ドットコム 本日の鮮魚",
           "url": "https://www.dancyu.com/user/collection/1015",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         },
         {
           "name": "豊洲市場 品目別日次市況（都市場日報準拠／GD Freak）",
           "url": "https://jp.gdfreak.com/meta/jp/sakana.html",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         }
       ]
     },
@@ -815,25 +815,25 @@ window.MARKET_RADAR_DATA = {
           "name": "福岡魚市場 入荷状況報告書一覧（11/27PDF公開）",
           "url": "https://www.fukuuo.co.jp/report/",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         },
         {
           "name": "福岡魚市場 市況速報一覧（11/26PDF公開）",
           "url": "https://www.fukuuo.co.jp/bulletin/",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         },
         {
           "name": "福岡中央魚市場 卸売情報",
           "url": "https://nagahamafish.sub.jp/market-release/chuuou/orosikekka.html",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         },
         {
           "name": "福岡魚市2便 リアルタイム相場（対馬漁業無線局）",
           "url": "http://tusimamusenn.blog85.fc2.com/?pc",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         }
       ]
     },
@@ -1133,19 +1133,19 @@ window.MARKET_RADAR_DATA = {
           "name": "対馬漁業無線局（福岡2便・1便・名古屋市況）",
           "url": "http://tusimamusenn.blog85.fc2.com/?pc",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         },
         {
           "name": "長崎魚市 鮮魚速報（当日朝リアルタイムPDF）",
           "url": "https://sys.nagasaki-uo.co.jp/",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         },
         {
           "name": "水産庁委託 本日の水揚げ情報（JAFIC）",
           "url": "https://www.market.jafic.or.jp/today.htm",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         }
       ]
     },
@@ -1428,25 +1428,25 @@ window.MARKET_RADAR_DATA = {
           "name": "株式会社うおいち 商品情報（大阪本場最大手卸）",
           "url": "https://www.uoichi.co.jp/products_strategy_allview.html",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         },
         {
           "name": "大阪市中央卸売市場 市況情報（現在メンテ停止中）",
           "url": "https://www.city.osaka.lg.jp/shijo/page/0000689964.html",
           "status": "maintenance",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         },
         {
           "name": "大阪府中央卸売市場（茨木）日報",
           "url": "https://osakafu-ichiba.jp/statistics/index.cgi?key=55",
           "status": "delayed",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         },
         {
           "name": "大阪湾・明石海峡リアルタイム海況（釣割・海蓮丸等）",
           "url": "https://www.chowari.jp/catcharea/?area=27&fish=316",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         }
       ]
     },
@@ -1610,25 +1610,25 @@ window.MARKET_RADAR_DATA = {
           "name": "京都府漁業協同組合（今日の漁模様）",
           "url": "http://ktgyokyo.jf-net.ne.jp/news/",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         },
         {
           "name": "舞鶴旬工房（舞鶴港直結・生魚入荷状況）",
           "url": "https://bellmart-iida.com/blog",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         },
         {
           "name": "京都高田商店（京都市中央卸売市場仲卸）",
           "url": "https://www.takada-shouten.jp/list.php?c_id=1",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         },
         {
           "name": "魚ポチ（京都舞鶴 産地直送おすすめ）",
           "url": "https://uopochi.jp/",
           "status": "ok",
-          "checkedAt": "2026年11月29日(日) 19:48 JST"
+          "checkedAt": "2026年11月30日(月) 02:06 JST"
         }
       ]
     }
@@ -1725,100 +1725,100 @@ window.MARKET_RADAR_DATA = {
     {
       "market": "tokyo",
       "source": "Quickfish豊洲入荷番付（都日報準拠）",
-      "status": "ok",
-      "detail": "2026-11-28 予定数量トップ6取得（1位:アジ 17.2t）",
-      "timestamp": "2026年11月29日(日) 19:48 JST"
+      "status": "cached",
+      "detail": "休市日または表記変更のため前回確認データを保持",
+      "timestamp": "2026年11月30日(月) 02:06 JST"
     },
     {
       "market": "tokyo",
       "source": "東京都中央卸売市場日報（豊洲・主力高級魚日別実績）",
       "status": "ok",
       "detail": "2026-11-28 5品目（アマダイ・キンメダイ・活アナゴ・マダイ・ヤリイカ）の卸売数量・kg相場を取得",
-      "timestamp": "2026年11月29日(日) 19:48 JST"
+      "timestamp": "2026年11月30日(月) 02:06 JST"
     },
     {
       "market": "tokyo",
       "source": "豊洲市場ドットコム（仲卸主力魚チェック）",
       "status": "ok",
       "detail": "仲卸流通確認（のどぐろ11件・金目鯛3件・穴子3件）",
-      "timestamp": "2026年11月29日(日) 19:48 JST"
+      "timestamp": "2026年11月30日(月) 02:06 JST"
     },
     {
       "market": "tokyo",
       "source": "日刊水産経済新聞 豊洲市場概況",
       "status": "ok",
       "detail": "2026-11-27 主要7魚種を取得",
-      "timestamp": "2026年11月29日(日) 19:48 JST"
+      "timestamp": "2026年11月30日(月) 02:06 JST"
     },
     {
       "market": "fukuoka",
       "source": "福岡魚市場・福岡中央魚市場 公式卸売結果CSV",
       "status": "ok",
       "detail": "福岡魚市場(2026-11-28) / 福岡中央魚市場(2026-11-28) より重点6品目（甘鯛・穴子・ヤリイカ・真鯛・サワラ・天然・養殖フグ等）を取得",
-      "timestamp": "2026年11月29日(日) 19:48 JST"
+      "timestamp": "2026年11月30日(月) 02:06 JST"
     },
     {
       "market": "fukuoka",
       "source": "対馬漁業無線局（福岡魚市2便）",
       "status": "ok",
       "detail": "2026-11-28 27品目の実取引kg単価を取得",
-      "timestamp": "2026年11月29日(日) 19:48 JST"
+      "timestamp": "2026年11月30日(月) 02:06 JST"
     },
     {
       "market": "fukuoka",
       "source": "福岡魚市場 入荷状況報告書PDF",
       "status": "cached",
       "detail": "取得スキップ（URLError）→公式CSVで補完中",
-      "timestamp": "2026年11月29日(日) 19:48 JST"
+      "timestamp": "2026年11月30日(月) 02:06 JST"
     },
     {
       "market": "tsushima",
       "source": "長崎魚市 鮮魚速報PDF",
       "status": "ok",
       "detail": "2026-11-28 合計287.1t（対馬小網物7隻・7100箱・127.8t含む）・主力7品目（白アマダイ・本キンメ・のどぐろ・クエ・赤イカ等）を解析",
-      "timestamp": "2026年11月29日(日) 19:48 JST"
+      "timestamp": "2026年11月30日(月) 02:06 JST"
     },
     {
       "market": "tsushima",
       "source": "水産庁委託 JAFIC 本日の水揚げ情報",
-      "status": "cached",
-      "detail": "取得スキップ（URLError）",
-      "timestamp": "2026年11月29日(日) 19:48 JST"
+      "status": "ok",
+      "detail": "2026-11-27 作成データ取得（長崎・松浦含む九州産地確認済）",
+      "timestamp": "2026年11月30日(月) 02:06 JST"
     },
     {
       "market": "osaka",
       "source": "大阪市中央卸売市場 市況HP",
       "status": "maintenance",
       "detail": "大阪市中央卸売市場 市況HPは現在メンテ停止中（場内掲示のみ）→本場卸＆大阪湾速報で自動補完",
-      "timestamp": "2026年11月29日(日) 19:48 JST"
+      "timestamp": "2026年11月30日(月) 02:06 JST"
     },
     {
       "market": "osaka",
       "source": "株式会社うおいち（大阪本場最大手卸）",
       "status": "ok",
       "detail": "商品情報 2026年12月号 よりキンメダイ・アマダイ・ケンイカ含む20魚種を取得",
-      "timestamp": "2026年11月29日(日) 19:48 JST"
+      "timestamp": "2026年11月30日(月) 02:06 JST"
     },
     {
       "market": "osaka",
       "source": "大阪本場 生鮮アナゴ市況（大阪市公表データ）",
       "status": "ok",
       "detail": "2026-10-22 実勢 254kg（市公表直近） / 810〜3,240円/kg を確認",
-      "timestamp": "2026年11月29日(日) 19:48 JST"
+      "timestamp": "2026年11月30日(月) 02:06 JST"
     },
     {
       "market": "kyoto",
       "source": "舞鶴旬工房（舞鶴港直結・生魚入荷状況）",
       "status": "cached",
       "detail": "取得スキップ（HTTPError）→前回確認データを保持",
-      "timestamp": "2026年11月29日(日) 19:48 JST"
+      "timestamp": "2026年11月30日(月) 02:06 JST"
     },
     {
       "market": "kyoto",
       "source": "京都府漁業協同組合（今日の漁模様）",
       "status": "ok",
       "detail": "最新『漁模様（2026-11-26）』掲載を確認",
-      "timestamp": "2026年11月29日(日) 19:48 JST"
+      "timestamp": "2026年11月30日(月) 02:06 JST"
     }
   ],
   "focusSpotlight": [
@@ -1984,7 +1984,7 @@ window.MARKET_RADAR_DATA = {
           "quantity": "仲卸出品 11件流通中",
           "priceRange": "豊洲仲卸 時価出荷中",
           "origin": "日本海・長崎・島根他",
-          "dataDate": "2026-11-29",
+          "dataDate": "2026-11-30",
           "supplyTrend": "stable",
           "supplyLabel": "仲卸流通中"
         },
