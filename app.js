@@ -6,9 +6,45 @@
   "use strict";
 
   const FONT_STORAGE_KEY = "fine_atlas_market_radar_font_v1";
+  const PRIORITY_CHIPS = new Set(["甘鯛", "金目鯛", "穴子", "のどぐろ", "イカ", "真鯛", "クエ"]);
   const QUICK_FISH_CHIPS = [
-    "アジ", "サバ", "ブリ", "ヒラス", "サワラ",
-    "イカ", "クエ", "アマダイ", "タイ", "カニ", "カキ", "フグ", "ヨコワ", "タチウオ"
+    "甘鯛", "金目鯛", "穴子", "のどぐろ", "イカ", "真鯛", "クエ",
+    "アジ", "サバ", "ブリ", "ヒラス", "サワラ", "カニ", "カキ", "フグ", "ヨコワ", "タチウオ"
+  ];
+
+  /* 表記ゆれ自動吸収（漢字・カタカナ・ひらがな・市場略称のどれでも一発ヒット） */
+  const FISH_SYNONYM_GROUPS = [
+    {
+      triggers: ["甘鯛", "アマダイ", "あまだい", "白アマ", "赤アマ", "グジ", "ぐじ"],
+      terms: ["甘鯛", "アマダイ", "白アマ", "赤アマ", "あまだい", "グジ", "ぐじ"],
+    },
+    {
+      triggers: ["金目鯛", "キンメダイ", "きんめだい", "キンメ", "金目", "本キンメ"],
+      terms: ["金目鯛", "キンメダイ", "本キンメ", "キンメ", "きんめだい", "金目"],
+    },
+    {
+      triggers: ["穴子", "アナゴ", "あなご", "活アナゴ", "活あなご"],
+      terms: ["穴子", "アナゴ", "あなご"],
+    },
+    {
+      triggers: ["のどぐろ", "ノドグロ", "アカムツ", "赤ムツ", "赤むつ"],
+      terms: ["のどぐろ", "ノドグロ", "アカムツ", "赤ムツ", "赤むつ"],
+    },
+    {
+      triggers: ["イカ", "いか", "剣先", "ケンサキ", "ケンイカ", "ヤリイカ", "やりいか", "ミズイカ", "アオリ"],
+      terms: ["イカ", "いか", "ケンイカ", "赤イカ", "白イカ", "ヤリイカ", "やりいか", "ミズイカ", "アオリ", "スルメ"],
+    },
+    {
+      triggers: ["真鯛", "マダイ", "まだい", "〆タイ", "天然マダイ"],
+      terms: ["真鯛", "マダイ", "〆タイ", "天然マダイ", "タイ（"],
+      exactFish: ["タイ", "たい", "マダイ", "真鯛", "〆タイ"],
+      excludeFish: ["甘鯛", "アマダイ", "金目", "キンメ", "連子", "レンコ", "イシダイ", "イシガキ", "コショウ", "コロダイ", "チダイ", "エノミ"],
+    },
+    {
+      triggers: ["クエ", "くえ", "アラ"],
+      terms: ["クエ", "くえ", "アラ（クエ", "アラ("],
+      exactFish: ["アラ", "クエ"],
+    },
   ];
 
   const state = {
@@ -99,6 +135,17 @@
     });
   }
 
+  function jumpToFishSearch(query) {
+    state.searchQuery = query;
+    const input = document.getElementById("fishSearchInput");
+    if (input) input.value = query;
+    switchTab("panel-search");
+    renderQuickChips();
+    renderCrossSearch();
+    const target = document.getElementById("panel-search");
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   /* ---- Render Top Metadata & Executive Brief ---- */
   function renderHeaderAndBrief() {
     const d = state.data;
@@ -126,7 +173,54 @@
     fillList("summaryTight", sum.tightOrHigh);
     fillList("summaryFocus", sum.fineAtlasFocus);
 
+    renderFocusSpotlight();
     renderQuickMarketGrid();
+  }
+
+  function renderFocusSpotlight() {
+    const container = document.getElementById("focusSpotlightGrid");
+    if (!container) return;
+    clearNode(container);
+    const cards = (state.data && state.data.focusSpotlight) || [];
+    if (!cards.length) return;
+
+    cards.forEach((sp) => {
+      const hits = sp.hits || [];
+      const countCls = hits.length > 0 ? "sp-count has-hits" : "sp-count no-hits";
+      const countTxt = hits.length > 0 ? `${hits.length}市場で確認` : "本日掲載待ち";
+
+      const hitNodes = hits.length
+        ? hits.slice(0, 3).map((h) => {
+            const shortQty = String(h.quantity || "").replace(/（[^）]*）/g, "").trim();
+            const valText =
+              h.priceRange && h.priceRange !== "—"
+                ? `${shortQty ? shortQty + " / " : ""}${h.priceRange}`
+                : (shortQty || "入荷確認");
+            return el("div", { className: "sp-hit-row" }, [
+              el("span", { className: "sp-mkt", textContent: h.marketName }),
+              el("span", { className: "sp-val tabular", textContent: valText }),
+            ]);
+          })
+        : [el("p", { className: "sp-empty", textContent: "本日の公式日報に新規掲載なし（次回巡回で自動確認）" })];
+
+      const card = el(
+        "button",
+        {
+          type: "button",
+          className: "spotlight-card" + (hits.length > 0 ? " is-live" : ""),
+          onClick: () => jumpToFishSearch(sp.searchQuery || sp.name),
+        },
+        [
+          el("div", { className: "sp-top" }, [
+            el("span", { className: "sp-badge", textContent: sp.badge || "主力" }),
+            el("span", { className: countCls, textContent: countTxt }),
+          ]),
+          el("div", { className: "sp-name", textContent: sp.name }),
+          el("div", { className: "sp-hits" }, hitNodes),
+        ]
+      );
+      container.appendChild(card);
+    });
   }
 
   function renderQuickMarketGrid() {
@@ -338,15 +432,46 @@
   }
 
   /* ---- Render Tab 2: Cross-Market Fish Search ---- */
+  function matchesFishQuery(market, item, rawQuery) {
+    const q = rawQuery.trim().toLowerCase();
+    if (!q) return true;
+    const fish = String(item.fish || "");
+    const hay = `${market.name} ${market.shortName} ${fish} ${item.category} ${item.origin} ${item.note} ${item.priceRange}`.toLowerCase();
+
+    for (const grp of FISH_SYNONYM_GROUPS) {
+      const triggered = grp.triggers.some((t) => {
+        const tl = t.toLowerCase();
+        return q === tl || q.includes(tl);
+      });
+      if (!triggered) continue;
+      if (grp.excludeFish && grp.excludeFish.some((ex) => fish.includes(ex))) {
+        return false;
+      }
+      if (grp.exactFish && grp.exactFish.includes(fish)) {
+        return true;
+      }
+      if (grp.terms.some((term) => fish.toLowerCase().includes(term.toLowerCase()) || hay.includes(term.toLowerCase()))) {
+        return true;
+      }
+      return false;
+    }
+    return hay.includes(q);
+  }
+
   function renderQuickChips() {
     const wrap = document.getElementById("quickFishChips");
     clearNode(wrap);
     QUICK_FISH_CHIPS.forEach((kw) => {
+      const isPrio = PRIORITY_CHIPS.has(kw);
+      const cls =
+        "chip-btn" +
+        (isPrio ? " chip-priority" : "") +
+        (state.searchQuery === kw ? " active" : "");
       wrap.appendChild(
         el("button", {
           type: "button",
-          className: "chip-btn" + (state.searchQuery === kw ? " active" : ""),
-          textContent: kw,
+          className: cls,
+          textContent: isPrio ? "★ " + kw : kw,
           onClick: () => {
             state.searchQuery = state.searchQuery === kw ? "" : kw;
             document.getElementById("fishSearchInput").value = state.searchQuery;
@@ -363,21 +488,20 @@
     const countEl = document.getElementById("searchResultCount");
     clearNode(wrap);
 
-    const q = state.searchQuery.trim().toLowerCase();
+    const q = state.searchQuery.trim();
     const markets = (state.data && state.data.markets) || [];
     const matches = [];
 
     markets.forEach((m) => {
       (m.items || []).forEach((it) => {
-        const hay = `${m.name} ${m.shortName} ${it.fish} ${it.category} ${it.origin} ${it.note} ${it.priceRange}`.toLowerCase();
-        if (!q || hay.includes(q)) {
+        if (matchesFishQuery(m, it, q)) {
           matches.push({ market: m, item: it });
         }
       });
     });
 
     countEl.textContent = q
-      ? `「${state.searchQuery}」の横断検索結果：${matches.length}件`
+      ? `「${state.searchQuery}」の横断検索結果：${matches.length}件（表記ゆれ自動対応）`
       : `全5市場の全品目（${matches.length}件）を表示中 — 上のチップまたは検索欄で絞り込めます`;
 
     if (!matches.length) {
@@ -654,9 +778,17 @@
       "",
       `■ ひと目結論`,
       d.executiveSummary ? d.executiveSummary.headline : "",
-      "",
-      "■ 5市場の最新状況",
     ];
+    if (Array.isArray(d.focusSpotlight) && d.focusSpotlight.length) {
+      lines.push("", "■ 主力7魚種（甘鯛・金目鯛・穴子・のどぐろ等）");
+      d.focusSpotlight.forEach((sp) => {
+        if (sp.hits && sp.hits.length) {
+          const summaryBits = sp.hits.slice(0, 3).map((h) => `${h.marketName} ${h.priceRange}`);
+          lines.push(`・${sp.name}：${summaryBits.join(" / ")}`);
+        }
+      });
+    }
+    lines.push("", "■ 5市場の最新状況");
     (d.markets || []).forEach((m) => {
       lines.push(`・${m.name}（${m.dataDate}）：${(m.topFish || []).join(" / ")}`);
     });

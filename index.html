@@ -100,6 +100,18 @@
         </article>
       </div>
 
+      <!-- 社長・FA重点7魚種 5市場ひと目スポットライト -->
+      <div class="focus-spotlight-block" aria-labelledby="spotlightHeading">
+        <div class="spotlight-head">
+          <div>
+            <span class="eyebrow">FINE ATLAS PRIORITY 7</span>
+            <h3 id="spotlightHeading" class="spotlight-title">甘鯛・金目鯛・穴子など主力7魚種 5市場ひと目ボード</h3>
+          </div>
+          <span class="spotlight-hint">タップで5市場の相場・入荷を一発比較</span>
+        </div>
+        <div class="focus-spotlight-grid" id="focusSpotlightGrid" aria-label="主力7魚種クイック比較"></div>
+      </div>
+
       <!-- 5市場クイックカード -->
       <div class="market-overview-grid" id="marketOverviewGrid" aria-label="5市場クイック選択"></div>
     </section>
@@ -142,13 +154,13 @@
     <!-- TAB 2: 魚種横断検索 -->
     <section id="panel-search" class="tab-panel" aria-labelledby="tabBtnSearch">
       <div class="search-panel">
-        <label for="fishSearchInput" class="search-label">魚種名・産地・特徴で全5市場を横断検索</label>
+        <label for="fishSearchInput" class="search-label">魚種名・産地・特徴で全5市場を横断検索（漢字・カタカナ・ひらがな自動対応）</label>
         <div class="search-input-wrap">
           <input
             type="search"
             id="fishSearchInput"
             class="search-input"
-            placeholder="例：アジ、ブリ、サワラ、イカ、クエ、甘鯛、カキ、カニ、対馬、舞鶴…"
+            placeholder="例：甘鯛、金目鯛、穴子、のどぐろ、剣先イカ、真鯛、クエ、対馬、豊洲…"
             autocomplete="off"
           />
           <button type="button" id="btnClearSearch" class="btn-clear">クリア</button>

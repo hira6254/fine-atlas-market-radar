@@ -180,6 +180,137 @@ class TestMarketParsers(unittest.TestCase):
         self.assertEqual(res["items"][1]["fish"], "白アマ")
         self.assertEqual(res["items"][1]["priceHigh"], 20000)
 
+    def test_parse_gdfreak_price_volume_and_monthly(self) -> None:
+        price_html = """
+        <p>2026年11月28日(土)の豊洲市場における国産キンメダイの相対取引による卸値は、
+        高値が1キロ当たり5,940円、中値が2,376円、安値が1,944円。
+        今週(27日~28日)の国産の高値の平均は5,670円。</p>
+        """
+        pr = fm.parse_gdfreak_price_page(price_html)
+        self.assertTrue(pr["available"])
+        self.assertEqual(pr["date"], "2026-11-28")
+        self.assertEqual(pr["priceHigh"], 5940)
+        self.assertEqual(pr["priceMid"], 2376)
+        self.assertEqual(pr["priceLow"], 1944)
+
+        nodata_html = "<p>該当するデータが、「東京都中央卸売市場日報」にここ2週間以上記載されておりませんので、割愛させていただきます。</p>"
+        self.assertFalse(fm.parse_gdfreak_price_page(nodata_html)["available"])
+
+        vol_html = """
+        <p>2026年11月28日(土)の豊洲市場におけるアマダイの卸売数量は554キロ。
+        今週(27日~28日)の1日当たり平均は、先週(20日~26日)の同平均より103キロ減少して466キロ。</p>
+        """
+        vr = fm.parse_gdfreak_volume_page(vol_html)
+        self.assertTrue(vr["available"])
+        self.assertEqual(vr["kg"], 554)
+        self.assertEqual(vr["supplyTrend"], "tight")
+
+        mo_html = "<p>2026年10月の豊洲市場における活アナゴの平均卸価格は1キロ当たり2,319円。</p>"
+        mr = fm.parse_gdfreak_monthly_avg_page(mo_html)
+        self.assertTrue(mr["available"])
+        self.assertEqual(mr["monthLabel"], "2026年10月")
+        self.assertEqual(mr["avgPrice"], 2319)
+
+    def test_parse_nagahama_orosi_csv(self) -> None:
+        date_csv = '"日付","ファイル日付","更新"\n"2026/11/28 (土)","20261128","2026/11/28 0:00:00"\n'
+        self.assertEqual(fm.parse_nagahama_orosi_date(date_csv), "20261128")
+
+        orosi_csv = (
+            "日付,品名,主要産地1,主要産地2,総数量,せり数量,せり高値,せり中値,せり安値,相対数量,相対高値,相対中値,相対安値\n"
+            "2026/11/28,甘鯛,山口県,対馬,79.00,79.00,7000,4262,750,0.00,,0.00,0\n"
+            "2026/11/28,穴子,対馬,,45.00,45.00,900,767,600,0.00,,0.00,0\n"
+            "2026/11/28,合計,,,124.00,124.00,0,0,0,0,0,0,0\n"
+        )
+        res = fm.parse_nagahama_orosi_csv(orosi_csv, "福岡魚市場")
+        self.assertEqual(res["date"], "2026-11-28")
+        self.assertEqual(len(res["rows"]), 2)
+        amadai = res["rows"][0]
+        self.assertEqual(amadai["fish"], "甘鯛")
+        self.assertEqual(amadai["kg"], 79.0)
+        self.assertEqual(amadai["priceLow"], 750)
+        self.assertEqual(amadai["priceHigh"], 7000)
+        anago = res["rows"][1]
+        self.assertEqual(anago["fish"], "穴子")
+        self.assertEqual(anago["origin"], "対馬")
+        self.assertEqual(anago["priceMid"], 767)
+
+    def test_parse_nagasaki_pdf_layout_three_columns(self) -> None:
+        sample = """
+        鮮魚速報 2026年11月28日（土） 長崎魚市株式会社
+        タイ     160 Ｋ  2,000  1,000   500 本キンメ 6～12入    50   35,000  29,000  25,000レンコ   1,350  4,000  2,500
+        ネリゴ   600 Ｋ  1,000    900   600 ヨコワ・シビ 1～4入 40 Ｋ 1,500     900     700 赤ムツ      70 60,000 15,000
+        白アマ    50 Ｋ  7,500  4,500 3,000 オキアジ 6～10入   30 Ｋ   900                  ワキヤハタ  30         1,500
+        イトヨリ  70 Ｋ  1,800  1,500 1,300 キントキ 5～14入   30    8,000   6,800   5,000 赤イカ      30 13,000 10,000
+        クエ     130 Ｋ  8,000  5,000 4,000 赤カマス 3ｋ       40   10,000   5,000   2,500
+        対馬
+        小網物 7隻 7,100箱 127.8ｔ
+        本日入荷量　合計　287.1ｔ
+        """
+        res = fm.parse_nagasaki_pdf_text(sample)
+        self.assertEqual(res["date"], "2026-11-28")
+        self.assertAlmostEqual(res["totalTons"], 287.1)
+        by_fish = {it["fish"]: it for it in res["items"]}
+        self.assertIn("白アマ", by_fish)
+        self.assertEqual(by_fish["白アマ"]["priceHigh"], 7500)
+        self.assertEqual(by_fish["白アマ"]["unit"], "円/kg")
+        self.assertIn("本キンメ", by_fish)
+        self.assertEqual(by_fish["本キンメ"]["priceHigh"], 35000)
+        self.assertEqual(by_fish["本キンメ"]["unit"], "円/箱")
+        self.assertIn("赤ムツ", by_fish)
+        self.assertEqual(by_fish["赤ムツ"]["priceLow"], 15000)
+        self.assertEqual(by_fish["赤ムツ"]["priceHigh"], 60000)
+        self.assertIn("赤イカ", by_fish)
+        self.assertEqual(by_fish["クエ"]["priceHigh"], 8000)
+
+    def test_parse_uoichi_kinmedai_and_kenika_prices(self) -> None:
+        html_sample = """
+        <h1>株式会社うおいち 商品情報 2026年12月号</h1>
+        <h2>キンメダイ</h2><p>鮮魚</p>
+        <p>静岡・高知・千葉方面からの入荷が中心です。入荷量は昨年より多めを見込んでいます。</p>
+        <p>［12月予想相場］キンメダイ 千葉 8,000 ~ 3,000 静岡 3,000 ~ 1,800</p>
+        <h2>ケンイカ</h2><p>鮮魚</p>
+        <p>長崎(対馬)・山口中心で少量の水揚げになります。</p>
+        <p>［12月予想相場］ケンイカ 予想相場(円/ｹｰｽ) 30,000 中心 15,000 ~ 8,500</p>
+        <h2>アマダイ</h2><p>鮮魚</p>
+        <p>【赤アマダイ】長崎・高知・山口・島根から入荷。</p>
+        <p>［12月予想相場］アマダイ 予想相場（円/㎏） 500 ~ 300g/尾 4,500 ~ 2,000 1.0kgUP/尾 15,000 ~ 6,000</p>
+        """
+        uo = fm.parse_uoichi_products(html_sample)
+        by_fish = {s["fish"]: s for s in uo["sections"]}
+        self.assertIn("キンメダイ", by_fish)
+        self.assertEqual(by_fish["キンメダイ"]["priceLow"], 1800)
+        self.assertEqual(by_fish["キンメダイ"]["priceHigh"], 8000)
+        self.assertEqual(by_fish["キンメダイ"]["unit"], "円/kg")
+        self.assertIn("ケンイカ", by_fish)
+        self.assertEqual(by_fish["ケンイカ"]["priceLow"], 8500)
+        self.assertEqual(by_fish["ケンイカ"]["priceHigh"], 30000)
+        self.assertEqual(by_fish["ケンイカ"]["unit"], "円/ケース")
+        self.assertIn("アマダイ", by_fish)
+        self.assertEqual(by_fish["アマダイ"]["priceLow"], 2000)
+        self.assertEqual(by_fish["アマダイ"]["priceHigh"], 15000)
+        self.assertEqual(by_fish["アマダイ"]["unit"], "円/kg")
+
+    def test_build_focus_spotlight_and_madai_exclusion(self) -> None:
+        markets = [
+            {
+                "id": "tokyo",
+                "shortName": "東京・豊洲",
+                "dataDate": "2026-11-28",
+                "items": [
+                    {"fish": "アマダイ（甘鯛）", "quantity": "554kg", "priceRange": "3,780〜10,800円/kg", "priceHigh": 10800},
+                    {"fish": "キンメダイ（金目鯛）", "quantity": "3,979kg", "priceRange": "1,944〜5,940円/kg", "priceHigh": 5940},
+                    {"fish": "活アナゴ（穴子）", "quantity": "3,403kg", "priceRange": "月報平均 2,319円/kg", "priceHigh": None},
+                    {"fish": "レンコダイ", "quantity": "100kg", "priceRange": "500円/kg", "priceHigh": 500},
+                ],
+            }
+        ]
+        sp = {c["id"]: c for c in fm.build_focus_spotlight(markets)}
+        self.assertEqual(sp["amadai"]["marketCount"], 1)
+        self.assertEqual(sp["kinmedai"]["marketCount"], 1)
+        self.assertEqual(sp["anago"]["marketCount"], 1)
+        # アマダイ・キンメダイ・レンコダイは真鯛に誤ヒットしないこと
+        self.assertEqual(sp["madai"]["marketCount"], 0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

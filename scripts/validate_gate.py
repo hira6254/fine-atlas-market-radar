@@ -91,6 +91,16 @@ def main() -> int:
     if not summary.get("headline") or not summary.get("abundant"):
         fail(errors, "executiveSummary.headline または abundant が空です")
 
+    # 1-B. 重点7魚種スポットライト完備チェック
+    spotlight = data.get("focusSpotlight", [])
+    sp_by_id = {c.get("id"): c for c in spotlight if isinstance(c, dict)}
+    for req_sp in ("amadai", "kinmedai", "anago", "nodoguro", "squid", "madai", "kue"):
+        if req_sp not in sp_by_id:
+            fail(errors, f"focusSpotlight に必須魚種 '{req_sp}' がありません")
+    for core_sp in ("amadai", "kinmedai", "anago"):
+        if sp_by_id.get(core_sp, {}).get("marketCount", 0) < 1:
+            fail(errors, f"社長指定の重点魚種 '{core_sp}' の確認市場数が 0 です")
+
     # 2. data.js 同期チェック
     data_js_text = data_js_path.read_text(encoding="utf-8")
     if "window.MARKET_RADAR_DATA =" not in data_js_text:
