@@ -34,6 +34,23 @@ def fail(errors: list[str], msg: str) -> None:
     errors.append(msg)
 
 
+def _has_balanced_parens(text: str) -> bool:
+    pairs = {"(": ")", "（": "）", "[": "]", "［": "］"}
+    closers = {v: k for k, v in pairs.items()}
+    stack: list[str] = []
+    for ch in text:
+        if ch in pairs:
+            # 同一種類の全角括弧の入れ子（例: （2立（8〜14入）基準））も表記崩れの元になるため禁止
+            if ch == "（" and "（" in stack:
+                return False
+            stack.append(ch)
+        elif ch in closers:
+            if not stack or stack[-1] != closers[ch]:
+                return False
+            stack.pop()
+    return len(stack) == 0
+
+
 def main() -> int:
     errors: list[str] = []
 
@@ -83,13 +100,35 @@ def main() -> int:
         if not m.get("dataDate"):
             fail(errors, f"市場 '{mid}' の dataDate が未設定です")
         for it in m.get("items", []):
+            fish_lbl = it.get("fish", "unknown")
             lo, hi = it.get("priceLow"), it.get("priceHigh")
             if lo is not None and hi is not None and lo > hi:
-                fail(errors, f"市場 '{mid}' の '{it.get('fish')}' で priceLow({lo}) > priceHigh({hi})")
+                fail(errors, f"市場 '{mid}' の '{fish_lbl}' で priceLow({lo}) > priceHigh({hi})")
+            size_spec = it.get("sizeSpec")
+            if not isinstance(size_spec, str) or not size_spec.strip():
+                fail(errors, f"市場 '{mid}' の '{fish_lbl}' に有効な sizeSpec がありません")
+            p_range = str(it.get("priceRange") or "")
+            if "円" not in p_range:
+                fail(errors, f"市場 '{mid}' の '{fish_lbl}' の priceRange('{p_range}') に円表記がありません")
+            if "perFishEstimate" not in it or not isinstance(it.get("perFishEstimate"), str):
+                fail(errors, f"市場 '{mid}' の '{fish_lbl}' に文字列の perFishEstimate キーがありません")
+            if "sizeBreakdown" not in it or not isinstance(it.get("sizeBreakdown"), list):
+                fail(errors, f"市場 '{mid}' の '{fish_lbl}' にリスト型の sizeBreakdown キーがありません")
+            for fld_name, fld_val in (("fish", fish_lbl), ("sizeSpec", size_spec), ("priceRange", p_range), ("perFishEstimate", it.get("perFishEstimate", ""))):
+                if isinstance(fld_val, str) and not _has_balanced_parens(fld_val):
+                    fail(errors, f"市場 '{mid}' の '{fish_lbl}' の {fld_name}('{fld_val}') に括弧不整合または入れ子括弧があります")
+            for bd_row in it.get("sizeBreakdown") or []:
+                for b_key in ("size", "price", "perUnit"):
+                    b_val = str(bd_row.get(b_key) or "")
+                    if b_val and not _has_balanced_parens(b_val):
+                        fail(errors, f"市場 '{mid}' の '{fish_lbl}' の sizeBreakdown.{b_key}('{b_val}') に括弧不整合があります")
 
     summary = data.get("executiveSummary", {})
     if not summary.get("headline") or not summary.get("abundant"):
         fail(errors, "executiveSummary.headline または abundant が空です")
+    for f_line in summary.get("fineAtlasFocus") or []:
+        if not _has_balanced_parens(str(f_line)):
+            fail(errors, f"executiveSummary.fineAtlasFocus('{f_line}') に括弧不整合があります")
 
     # 1-B. 重点7魚種スポットライト完備チェック
     spotlight = data.get("focusSpotlight", [])
@@ -100,6 +139,16 @@ def main() -> int:
     for core_sp in ("amadai", "kinmedai", "anago"):
         if sp_by_id.get(core_sp, {}).get("marketCount", 0) < 1:
             fail(errors, f"社長指定の重点魚種 '{core_sp}' の確認市場数が 0 です")
+    for sp_card in spotlight:
+        sp_id = sp_card.get("id", "unknown")
+        for hit in sp_card.get("hits", []):
+            h_mkt = hit.get("marketId", "unknown")
+            if not isinstance(hit.get("sizeSpec"), str) or not hit["sizeSpec"].strip():
+                fail(errors, f"focusSpotlight '{sp_id}' ({h_mkt}) の sizeSpec が空です")
+            if "円" not in str(hit.get("priceRange") or ""):
+                fail(errors, f"focusSpotlight '{sp_id}' ({h_mkt}) の priceRange('{hit.get('priceRange')}') に円表記がありません")
+            if "perFishEstimate" not in hit or not isinstance(hit.get("sizeBreakdown"), list):
+                fail(errors, f"focusSpotlight '{sp_id}' ({h_mkt}) に perFishEstimate / sizeBreakdown がありません")
 
     # 2. data.js 同期チェック
     data_js_text = data_js_path.read_text(encoding="utf-8")

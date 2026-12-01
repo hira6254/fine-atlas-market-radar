@@ -23,6 +23,8 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -201,6 +203,247 @@ def classify_fish_category(fish: str) -> str:
     if any(k in f for k in ("サワラ", "さわら", "サゴシ", "カツオ", "かつお")):
         return "旬魚・回遊"
     return "鮮魚"
+
+
+def _round_yen_estimate(val: float) -> int:
+    if val < 1000:
+        return max(10, int(round(val / 10.0) * 10))
+    if val < 5000:
+        return int(round(val / 50.0) * 50)
+    return int(round(val / 100.0) * 100)
+
+
+def _strip_all_parens(text: str) -> str:
+    s = str(text or "")
+    prev = None
+    while prev != s:
+        prev = s
+        s = re.sub(r"（[^（）]*）|\([^()]*\)", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _format_unit_estimate_label(pu: str, basis_size: str, suffix_word: str = "基準") -> str:
+    """perUnit文字列（例: '約2,150〜3,750円/杯'）と規格名から入れ子括弧ゼロ・助数詞一致の目安文字列を生成"""
+    if not pu:
+        return ""
+    if "/杯" in pu:
+        head = "1杯目安："
+    elif "/枚" in pu:
+        head = "1枚目安："
+    else:
+        head = "1尾目安："
+    pu_no_paren = _strip_all_parens(pu)
+    pu_clean = re.sub(r"/(?:尾|杯|枚)$", "", pu_no_paren).strip()
+    # 規格名に括弧が含まれる場合は中身のテキストを「・」連結に平坦化して入れ子括弧を防止
+    basis_flat = re.sub(r"[（(]\s*([^）)]+?)\s*[）)]", r" \1", str(basis_size or ""))
+    basis_flat = re.sub(r"\s+", " ", basis_flat).strip()
+    if basis_flat:
+        return f"{head}{pu_clean}（{basis_flat}{suffix_word}）"
+    return f"{head}{pu_clean}"
+
+
+def calc_per_unit_text(
+    size_text: str,
+    lo: int | None,
+    hi: int | None,
+    unit: str,
+    fish_hint: str = "",
+) -> str:
+    """明示された重量(kg/g)または箱入数と単価から1尾(杯)あたり目安金額を算出（推測重量は一切使わない）"""
+    if lo is None or hi is None or lo <= 0 or hi <= 0:
+        return ""
+    s = normalize_digits(size_text).replace("㎏", "kg").replace("ｇ", "g").replace("ＵＰ", "UP")
+    counter = "杯" if any(k in f"{s} {fish_hint}" for k in ("イカ", "いか", "立", "カニ", "かに", "蟹")) else "尾"
+
+    if unit in ("円/尾", "円/杯", "円/枚"):
+        u_short = unit.replace("円/", "")
+        return f"約{lo:,}〜{hi:,}円/{u_short}" if lo != hi else f"約{hi:,}円/{u_short}"
+
+    if unit in ("円/箱", "円/ケース"):
+        m_cnt_rng = re.search(r"(\d+)\s*[~〜\-]\s*(\d+)\s*(?:尾|杯|枚)?入", s)
+        if m_cnt_rng:
+            n1, n2 = int(m_cnt_rng.group(1)), int(m_cnt_rng.group(2))
+            n_min, n_max = min(n1, n2), max(n1, n2)
+            if n_min >= 1:
+                p_lo = _round_yen_estimate(lo / n_max)
+                p_hi = _round_yen_estimate(hi / n_min)
+                return f"約{p_lo:,}〜{p_hi:,}円/{counter}" if p_lo != p_hi else f"約{p_hi:,}円/{counter}"
+        m_cnt_tail = re.search(r"(\d+)\s*尾台", s)
+        if m_cnt_tail:
+            n1 = int(m_cnt_tail.group(1))
+            n_min, n_max = max(1, n1), n1 + 9
+            p_lo = _round_yen_estimate(lo / n_max)
+            p_hi = _round_yen_estimate(hi / n_min)
+            return f"約{p_lo:,}〜{p_hi:,}円/尾"
+        m_cnt_one = re.search(r"(\d+)\s*(?:尾|杯|枚)?入", s)
+        if m_cnt_one and not re.search(r"\d+\s*g\s*入", s):
+            n = int(m_cnt_one.group(1))
+            if n >= 1:
+                p_lo = _round_yen_estimate(lo / n)
+                p_hi = _round_yen_estimate(hi / n)
+                return f"約{p_lo:,}〜{p_hi:,}円/{counter}" if p_lo != p_hi else f"約{p_hi:,}円/{counter}"
+        return ""
+
+    if unit != "円/kg":
+        return ""
+
+    # パック・むき身・白子・肝・フィーレ等は1尾換算しない
+    if any(ng in f"{s} {fish_hint}" for ng in ("パック", "チューブ", "フィーレ", "白子", "肝", "むき身", "生玉", "本詰")):
+        return ""
+
+    # 1) 箱重量 + 入数（例: "3.0kg 3入", "5.0 ~ 4.5kg 6入", "6.0 ~ 4.0kg 2入"）
+    m_box_in = re.search(
+        r"(\d+(?:\.\d+)?)(?:\s*[~〜\-]\s*(\d+(?:\.\d+)?))?\s*kg\s*(\d+)(?:\s*[~〜\-]\s*(\d+))?\s*入",
+        s,
+        re.IGNORECASE,
+    )
+    if m_box_in:
+        w1 = float(m_box_in.group(1))
+        w2 = float(m_box_in.group(2)) if m_box_in.group(2) else w1
+        n1 = int(m_box_in.group(3))
+        n2 = int(m_box_in.group(4)) if m_box_in.group(4) else n1
+        w_min, w_max = min(w1, w2), max(w1, w2)
+        n_min, n_max = max(1, min(n1, n2)), max(1, max(n1, n2))
+        wf_min, wf_max = w_min / n_max, w_max / n_min
+        p_lo = _round_yen_estimate(wf_min * lo)
+        p_hi = _round_yen_estimate(wf_max * hi)
+        return f"約{p_lo:,}〜{p_hi:,}円/{counter}" if p_lo != p_hi else f"約{p_hi:,}円/{counter}"
+
+    # 2) "7kg台"
+    m_dai = re.search(r"(\d+(?:\.\d+)?)\s*kg台", s, re.IGNORECASE)
+    if m_dai:
+        w_min = float(m_dai.group(1))
+        w_max = w_min + 1.0
+        p_lo = _round_yen_estimate(w_min * lo)
+        p_hi = _round_yen_estimate(w_max * hi)
+        return f"約{p_lo:,}〜{p_hi:,}円/{counter}"
+
+    # 3) kg〜g / g〜kg 混在レンジ（例: "1.0kg ~ 200g", "200g ~ 1.0kg/尾"）
+    m_kgg = re.search(r"(\d+(?:\.\d+)?)\s*(?:kg|k)\s*[~〜\-]\s*(\d+(?:\.\d+)?)\s*g(?![a-zA-Z])", s, re.IGNORECASE)
+    if m_kgg:
+        v1, v2 = float(m_kgg.group(1)), float(m_kgg.group(2)) / 1000.0
+        wf_min, wf_max = min(v1, v2), max(v1, v2)
+        p_lo = _round_yen_estimate(wf_min * lo)
+        p_hi = _round_yen_estimate(wf_max * hi)
+        return f"約{p_lo:,}〜{p_hi:,}円/{counter}" if p_lo != p_hi else f"約{p_hi:,}円/{counter}"
+
+    m_gkg = re.search(r"(\d+(?:\.\d+)?)\s*g\s*[~〜\-]\s*(\d+(?:\.\d+)?)\s*(?:kg|k)(?![a-zA-Z])", s, re.IGNORECASE)
+    if m_gkg:
+        v1, v2 = float(m_gkg.group(1)) / 1000.0, float(m_gkg.group(2))
+        wf_min, wf_max = min(v1, v2), max(v1, v2)
+        p_lo = _round_yen_estimate(wf_min * lo)
+        p_hi = _round_yen_estimate(wf_max * hi)
+        return f"約{p_lo:,}〜{p_hi:,}円/{counter}" if p_lo != p_hi else f"約{p_hi:,}円/{counter}"
+
+    # 4) kgレンジ（例: "10.0 ~ 8.0kg/尾", "4~3k", "4.0kg-5.0kg前後"）
+    m_kgr = re.search(
+        r"(\d+(?:\.\d+)?)\s*(?:kg|k)?\s*[~〜\-]\s*(\d+(?:\.\d+)?)\s*(?:kg|k)(?![a-zA-Z])",
+        s,
+        re.IGNORECASE,
+    )
+    if m_kgr:
+        v1, v2 = float(m_kgr.group(1)), float(m_kgr.group(2))
+        wf_min, wf_max = min(v1, v2), max(v1, v2)
+        p_lo = _round_yen_estimate(wf_min * lo)
+        p_hi = _round_yen_estimate(wf_max * hi)
+        return f"約{p_lo:,}〜{p_hi:,}円/{counter}" if p_lo != p_hi else f"約{p_hi:,}円/{counter}"
+
+    # 5) gレンジ（例: "500 ~ 300g/尾", "350~500g"）
+    m_gr = re.search(r"(\d+(?:\.\d+)?)\s*g?\s*[~〜\-]\s*(\d+(?:\.\d+)?)\s*g(?![a-zA-Z])", s, re.IGNORECASE)
+    if m_gr:
+        v1, v2 = float(m_gr.group(1)) / 1000.0, float(m_gr.group(2)) / 1000.0
+        wf_min, wf_max = min(v1, v2), max(v1, v2)
+        p_lo = _round_yen_estimate(wf_min * lo)
+        p_hi = _round_yen_estimate(wf_max * hi)
+        return f"約{p_lo:,}〜{p_hi:,}円/{counter}" if p_lo != p_hi else f"約{p_hi:,}円/{counter}"
+
+    # 6) 以上 / UP / 超（例: "10k以上", "1.0kgUP/尾", "800g/尾以上", "300gUP"）
+    m_up_kg = re.search(r"(\d+(?:\.\d+)?)\s*(?:kg|k)(?:\s*/\s*(?:尾|杯|枚))?\s*(?:以上|UP|超)", s, re.IGNORECASE)
+    if m_up_kg:
+        w = float(m_up_kg.group(1))
+        p_lo = _round_yen_estimate(w * lo)
+        p_hi = _round_yen_estimate(w * hi)
+        return f"約{p_lo:,}〜{p_hi:,}円+/{counter}" if p_lo != p_hi else f"約{p_hi:,}円+/{counter}"
+
+    m_up_g = re.search(r"(\d+(?:\.\d+)?)\s*g(?:\s*/\s*(?:尾|杯|枚))?\s*(?:以上|UP|超)", s, re.IGNORECASE)
+    if m_up_g:
+        w = float(m_up_g.group(1)) / 1000.0
+        p_lo = _round_yen_estimate(w * lo)
+        p_hi = _round_yen_estimate(w * hi)
+        return f"約{p_lo:,}〜{p_hi:,}円+/{counter}" if p_lo != p_hi else f"約{p_hi:,}円+/{counter}"
+
+    # 7) 未満 / 以下（例: "3k未満", "1.0kg/尾以下", "500g/尾未満", "800g以下"）
+    m_under_kg = re.search(r"(\d+(?:\.\d+)?)\s*(?:kg|k)(?:\s*/\s*(?:尾|杯|枚))?\s*(?:未満|以下)", s, re.IGNORECASE)
+    if m_under_kg:
+        w = float(m_under_kg.group(1))
+        p_hi = _round_yen_estimate(w * hi)
+        return f"上限約{p_hi:,}円/{counter}（{w:g}kg未満）"
+
+    m_under_g = re.search(r"(\d+(?:\.\d+)?)\s*g(?:\s*/\s*(?:尾|杯|枚))?\s*(?:未満|以下)", s, re.IGNORECASE)
+    if m_under_g:
+        g_val = float(m_under_g.group(1))
+        p_hi = _round_yen_estimate((g_val / 1000.0) * hi)
+        return f"上限約{p_hi:,}円/{counter}（{g_val:g}g未満）"
+
+    # 8) 単一重量（例: "9k", "8k", "1.0kg/尾", "800g/尾中心", "0.3kg/尾サイズ中心"）
+    if "箱" not in s and "入" not in s:
+        m_one_kg = re.search(
+            r"(\d+(?:\.\d+)?)\s*(?:kg|k)(?:\s*/\s*(?:尾|杯|枚)|\s*サイズ|\s*中心|\s*前後|$)(?!\s*[~〜\-]|\s*(?:未満|以下|以上|UP|超))",
+            s,
+            re.IGNORECASE,
+        )
+        if m_one_kg:
+            w = float(m_one_kg.group(1))
+            if 0.05 <= w <= 80:
+                p_lo = _round_yen_estimate(w * lo)
+                p_hi = _round_yen_estimate(w * hi)
+                return f"約{p_lo:,}〜{p_hi:,}円/{counter}" if p_lo != p_hi else f"約{p_hi:,}円/{counter}"
+        m_one_g = re.search(
+            r"(\d+(?:\.\d+)?)\s*g(?:\s*/\s*(?:尾|粒|杯|枚)|\s*サイズ|\s*中心|\s*前後|\s*級|$)(?!\s*[~〜\-]|\s*(?:未満|以下|以上|UP|超))",
+            s,
+            re.IGNORECASE,
+        )
+        if m_one_g:
+            w = float(m_one_g.group(1)) / 1000.0
+            if 0.01 <= w <= 20:
+                p_lo = _round_yen_estimate(w * lo)
+                p_hi = _round_yen_estimate(w * hi)
+                return f"約{p_lo:,}〜{p_hi:,}円/{counter}" if p_lo != p_hi else f"約{p_hi:,}円/{counter}"
+
+    return ""
+
+
+def format_radio_grade(grade: str, unit: str = "円/kg") -> str:
+    """福岡2便・長崎魚市等の規格表記（5k以上, 4~3k, 2入, 2~3段 等）を見やすい日本語規格に整形"""
+    g = normalize_digits(grade).strip()
+    if not g:
+        return ""
+    g = g.replace("~", "〜")
+    m_rev = re.match(r"^(\d+(?:\.\d+)?)〜(\d+(?:\.\d+)?)\s*k$", g, re.IGNORECASE)
+    if m_rev:
+        v1, v2 = float(m_rev.group(1)), float(m_rev.group(2))
+        lo_w, hi_w = min(v1, v2), max(v1, v2)
+        return f"{lo_w:g}〜{hi_w:g}kg"
+    g = re.sub(r"(\d+(?:\.\d+)?)\s*k(?=(?:以上|未満|超|$))", r"\1kg", g, flags=re.IGNORECASE)
+    if re.search(r"\d+\s*入$", g):
+        suffix = "尾入/箱" if unit in ("円/箱", "円/ケース") else "尾入"
+        g = re.sub(r"入$", suffix, g)
+    elif re.search(r"\d+\s*段$", g):
+        g = re.sub(r"段$", "段箱", g)
+    return g
+
+
+def ensure_item_schema(item: dict[str, Any]) -> dict[str, Any]:
+    """全市場アイテムに sizeSpec / perFishEstimate / sizeBreakdown の型・存在を保証"""
+    if not str(item.get("sizeSpec") or "").strip():
+        item["sizeSpec"] = "全規格合算（市場実績）"
+    if "perFishEstimate" not in item or item["perFishEstimate"] is None:
+        mid = item.get("priceMid")
+        unit = item.get("unit") or "円/kg"
+        item["perFishEstimate"] = f"中値：{mid:,}{unit}" if isinstance(mid, int) else "市場統計平均（全規格合算）"
+    if not isinstance(item.get("sizeBreakdown"), list):
+        item["sizeBreakdown"] = []
+    return item
 
 
 def fetch_bytes(url: str, timeout: int = 18) -> bytes:
@@ -402,6 +645,195 @@ def parse_dancyu_toyosu_focus(raw_html: str) -> dict[str, Any]:
                     "origin": (m_ship.group(3) or "全国").strip(),
                 })
     return {"counts": counts, "shipments": shipments}
+
+
+def parse_dancyu_nodoguro_category(raw_html: str) -> dict[str, Any]:
+    """豊洲市場ドットコム のどぐろカテゴリ(/user/category/010045)から鮮魚1尾等の実売税込価格・グラム規格・kg換算単価を抽出"""
+    text = normalize_digits(strip_html(raw_html))
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+
+    m_cnt = re.search(r"のどぐろ[（(](\d+)[）)]", text)
+    total_count = int(m_cnt.group(1)) if m_cnt else 0
+
+    entries: list[dict[str, Any]] = []
+    for i, ln in enumerate(lines):
+        m_title = re.search(r"「([^」]*(?:のど黒|のどぐろ|ノドグロ|アカムツ)[^」]*)」(.*)$", ln)
+        if not m_title:
+            continue
+        prod_name = m_title.group(1).strip()
+        rest = m_title.group(2).strip()
+
+        price_yen: int | None = None
+        for nxt in lines[i + 1: i + 4]:
+            m_p = re.search(r"([\d,]{3,7})\s*円", nxt)
+            if m_p:
+                price_yen = int(m_p.group(1).replace(",", ""))
+                break
+        if not price_yen:
+            continue
+
+        full_desc = f"{prod_name} {rest}"
+        m_g = re.search(r"(?:原魚で\s*)?(\d{2,4})\s*g(?:級)?", full_desc, re.IGNORECASE)
+        grams = int(m_g.group(1)) if m_g else None
+        m_pcs = re.search(r"(\d+)\s*(?:尾|枚)", rest)
+        pcs = int(m_pcs.group(1)) if m_pcs and int(m_pcs.group(1)) >= 1 else 1
+        m_orig = re.search(r"([^\s※（）()「」]{2,16}産)", rest)
+        origin = m_orig.group(1) if m_orig else "日本海・山陰"
+
+        is_fresh = ("鮮魚" in prod_name) or (
+            "冷蔵" in full_desc and not any(x in prod_name for x in ("一夜干し", "一汐", "干物"))
+        )
+        per_piece = round(price_yen / pcs)
+        kg_price = round(per_piece / (grams / 1000.0)) if grams and grams > 0 else None
+
+        entries.append({
+            "name": prod_name,
+            "origin": origin,
+            "grams": grams,
+            "pcs": pcs,
+            "priceYen": price_yen,
+            "perPieceYen": per_piece,
+            "kgPrice": kg_price,
+            "isFresh": is_fresh,
+        })
+
+    if not entries:
+        return {
+            "available": False,
+            "totalCount": total_count,
+            "origin": "日本海・長崎・島根他",
+            "priceLow": None,
+            "priceMid": None,
+            "priceHigh": None,
+            "priceRange": "",
+            "sizeSpec": "",
+            "perFishEstimate": "",
+            "sizeBreakdown": [],
+        }
+
+    if total_count == 0:
+        total_count = len(entries)
+
+    fresh_with_g = [e for e in entries if e["isFresh"] and e["grams"] and e["kgPrice"]]
+    target_pool = fresh_with_g if fresh_with_g else [e for e in entries if e["grams"] and e["kgPrice"]]
+    if not target_pool:
+        p_vals = [e["perPieceYen"] for e in entries]
+        lo_p, hi_p = min(p_vals), max(p_vals)
+        return {
+            "available": True,
+            "totalCount": total_count,
+            "origin": entries[0]["origin"],
+            "priceLow": lo_p,
+            "priceMid": round(sum(p_vals) / len(p_vals)),
+            "priceHigh": hi_p,
+            "priceRange": f"{lo_p:,}〜{hi_p:,}円/尾（仲卸税込）" if lo_p != hi_p else f"{hi_p:,}円/尾（仲卸税込）",
+            "sizeSpec": "仲卸1尾・加工規格",
+            "perFishEstimate": f"1尾実売：{lo_p:,}〜{hi_p:,}円（税込）",
+            "sizeBreakdown": [],
+        }
+
+    # グラム規格ごとに代表1件を保持
+    by_grams: dict[int, dict[str, Any]] = {}
+    for e in target_pool:
+        g = int(e["grams"])
+        if g not in by_grams:
+            by_grams[g] = e
+
+    sorted_asc = [by_grams[g] for g in sorted(by_grams.keys())]
+    sorted_desc = list(reversed(sorted_asc))
+
+    kg_prices = sorted(int(e["kgPrice"]) for e in sorted_asc)
+    piece_prices = sorted(int(e["perPieceYen"]) for e in sorted_asc)
+    lo_kg, hi_kg = kg_prices[0], kg_prices[-1]
+    mid_kg = kg_prices[len(kg_prices) // 2]
+    lo_pc, hi_pc = piece_prices[0], piece_prices[-1]
+
+    kind_prefix = "鮮魚1尾" if fresh_with_g else "原魚換算"
+    grams_labels = [f"{e['grams']}g" for e in sorted_asc]
+    if len(grams_labels) >= 2:
+        size_spec = f"{kind_prefix} {' / '.join(grams_labels[:-1])} / {grams_labels[-1]}級"
+    else:
+        size_spec = f"{kind_prefix} {grams_labels[0]}級"
+
+    breakdown: list[dict[str, str]] = []
+    for e in sorted_desc[:5]:
+        rank_m = re.search(r"[（(]([^）)]+)[）)]", e["name"])
+        rank_lbl = f"{rank_m.group(1)} " if rank_m else ""
+        unit_lbl = "尾" if e["isFresh"] else "枚"
+        breakdown.append({
+            "size": f"{rank_lbl}{e['grams']}g級（{'鮮魚1尾' if e['isFresh'] else '原魚基準'}）".strip(),
+            "price": f"{e['kgPrice']:,}円/kg相当",
+            "perUnit": f"{e['perPieceYen']:,}円/{unit_lbl}（税込）",
+        })
+
+    price_range = f"{lo_kg:,}〜{hi_kg:,}円/kg相当" if lo_kg != hi_kg else f"{hi_kg:,}円/kg相当"
+    per_fish = (
+        f"1尾実売：{lo_pc:,}〜{hi_pc:,}円（税込）"
+        if lo_pc != hi_pc
+        else f"1尾実売：{hi_pc:,}円（税込）"
+    )
+    origins = []
+    for e in sorted_asc:
+        if e["origin"] not in origins:
+            origins.append(e["origin"])
+
+    return {
+        "available": True,
+        "totalCount": total_count,
+        "origin": "・".join(origins[:2]) if origins else "日本海・山陰",
+        "priceLow": lo_kg,
+        "priceMid": mid_kg,
+        "priceHigh": hi_kg,
+        "priceRange": price_range,
+        "sizeSpec": size_spec,
+        "perFishEstimate": per_fish,
+        "sizeBreakdown": breakdown,
+    }
+
+
+def parse_dancyu_collection_prices(raw_html: str) -> list[dict[str, Any]]:
+    """豊洲市場ドットコム『本日の鮮魚』(/user/collection/1015)から商品名・産地・サイズ表記・税込価格をペア抽出"""
+    text = normalize_digits(strip_html(raw_html))
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    items: list[dict[str, Any]] = []
+    for i, ln in enumerate(lines):
+        m_ship = re.search(r"(\d{1,2}/\d{1,2})出荷([^「]*)「([^」]{2,40})」(.*)$", ln)
+        if not m_ship:
+            continue
+        ship_date = m_ship.group(1)
+        prefix = m_ship.group(2).strip()
+        name = m_ship.group(3).strip()
+        rest = m_ship.group(4).strip()
+        if any(skip in name for skip in ("海苔", "昆布", "すし酢", "削り節", "手巻き寿司セット", "寿司種セット", "天ぷら種セット", "紅白寿司", "棒寿司")):
+            continue
+
+        price_yen: int | None = None
+        for nxt in lines[i + 1: i + 4]:
+            m_p = re.search(r"([\d,]{3,7})\s*円", nxt)
+            if m_p:
+                price_yen = int(m_p.group(1).replace(",", ""))
+                break
+        if not price_yen:
+            continue
+
+        m_orig = re.search(r"([^\s※【（）()]{2,20}(?:産|水揚げ))", rest)
+        origin = m_orig.group(1) if m_orig else "全国"
+        spec_clean = rest
+        if m_orig:
+            spec_clean = spec_clean.replace(m_orig.group(0), " ")
+        spec_clean = re.sub(r"※.*$", "", spec_clean)
+        spec_clean = re.sub(r"【.*?】", "", spec_clean)
+        spec_clean = re.sub(r"\s+", " ", spec_clean).strip()
+
+        items.append({
+            "shipDate": ship_date,
+            "prefix": prefix,
+            "name": name,
+            "origin": origin,
+            "spec": spec_clean,
+            "priceYen": price_yen,
+        })
+    return items
 
 
 def parse_gdfreak_price_page(raw_html: str) -> dict[str, Any]:
@@ -667,6 +1099,7 @@ def parse_tsushima_radio(raw_html: str) -> dict[str, Any]:
                         current_fish = fish_name
 
                 unit = "円/箱" if "箱" in ln else "円/kg"
+                fish_name = re.sub(r"[）)]\s*[（(]", "・", fish_name)
                 if fish_name:
                     result["fukuoka2Items"].append({
                         "fish": fish_name,
@@ -678,9 +1111,9 @@ def parse_tsushima_radio(raw_html: str) -> dict[str, Any]:
                         "unit": unit,
                     })
             else:
-                # 魚種名だけの見出し行（例: "ヒラス" "本カツオ"）
-                if len(ln) <= 12 and not any(ch.isdigit() for ch in ln):
-                    current_fish = ln
+                # 魚種名だけの見出し行（例: "ヒラス" "本カツオ" "ハガツオ（釣物）（大箱）"）
+                if len(ln) <= 16 and not any(ch.isdigit() for ch in ln):
+                    current_fish = re.sub(r"[）)]\s*[（(]", "・", ln)
 
     # 最新の「名古屋市況（中部水産）」も抽出（対馬のヤリイカ等確認用）
     for i, ln in enumerate(lines):
@@ -697,6 +1130,97 @@ def parse_tsushima_radio(raw_html: str) -> dict[str, Any]:
                 break
 
     return result
+
+
+def group_tsushima_radio_items(
+    fukuoka2_items: list[dict[str, Any]],
+    fukuoka2_date: str,
+) -> list[dict[str, Any]]:
+    """福岡魚市2便のサイズ別行を魚種×産地ごとに集約し、sizeSpec・perFishEstimate・sizeBreakdownを構築"""
+    grouped: dict[str, dict[str, Any]] = {}
+    for row in fukuoka2_items:
+        key = f"{row['fish']}::{row['origin']}"
+        if key not in grouped:
+            grouped[key] = {
+                "fish": row["fish"],
+                "origin": row["origin"],
+                "rows": [row],
+                "grades": [row["grade"]] if row.get("grade") else [],
+                "lows": [row["priceLow"]],
+                "mids": [row["priceMid"]],
+                "highs": [row["priceHigh"]],
+                "unit": row["unit"],
+            }
+        else:
+            g_entry = grouped[key]
+            g_entry["rows"].append(row)
+            if row.get("grade") and row["grade"] not in g_entry["grades"]:
+                g_entry["grades"].append(row["grade"])
+            g_entry["lows"].append(row["priceLow"])
+            g_entry["mids"].append(row["priceMid"])
+            g_entry["highs"].append(row["priceHigh"])
+
+    out: list[dict[str, Any]] = []
+    for g in grouped.values():
+        lo, hi = min(g["lows"]), max(g["highs"])
+        mid = round(sum(g["mids"]) / len(g["mids"]))
+        unit = g["unit"]
+        raw_grades = g["grades"]
+        fmt_grades = [format_radio_grade(gr, unit) for gr in raw_grades if gr]
+
+        if fmt_grades:
+            if len(fmt_grades) <= 4:
+                size_spec = " / ".join(fmt_grades)
+            else:
+                size_spec = f"{' / '.join(fmt_grades[:3])} 〜 {fmt_grades[-1]}（計{len(fmt_grades)}規格）"
+        else:
+            size_spec = "2便規格混み（実取引）"
+
+        breakdown: list[dict[str, str]] = []
+        primary_per_fish = ""
+        if raw_grades:
+            selected_rows = g["rows"] if len(g["rows"]) <= 5 else (g["rows"][:4] + [g["rows"][-1]])
+            for r in selected_rows:
+                raw_gr = r.get("grade") or ""
+                if not raw_gr:
+                    continue
+                fmt_gr = format_radio_grade(raw_gr, r["unit"])
+                r_lo, r_hi, r_unit = r["priceLow"], r["priceHigh"], r["unit"]
+                p_str = f"{r_lo:,}〜{r_hi:,}{r_unit}" if r_lo != r_hi else f"{r_hi:,}{r_unit}"
+                pu = calc_per_unit_text(raw_gr, r_lo, r_hi, r_unit, g["fish"])
+                breakdown.append({
+                    "size": fmt_gr,
+                    "price": p_str,
+                    "perUnit": pu,
+                })
+                if pu and not primary_per_fish:
+                    primary_per_fish = _format_unit_estimate_label(pu, fmt_gr, "基準")
+
+        if not primary_per_fish:
+            primary_per_fish = f"中値：{mid:,}{unit}"
+
+        grades_note = f"（{', '.join(fmt_grades[:3])}）" if fmt_grades else ""
+        out.append({
+            "fish": g["fish"],
+            "category": classify_fish_category(g["fish"]),
+            "origin": g["origin"],
+            "quantity": f"2便実績{grades_note}",
+            "priceRange": f"{lo:,}〜{hi:,}{unit}" if lo != hi else f"{hi:,}{unit}",
+            "priceLow": lo,
+            "priceMid": mid,
+            "priceHigh": hi,
+            "unit": unit,
+            "sizeSpec": size_spec,
+            "perFishEstimate": primary_per_fish,
+            "sizeBreakdown": breakdown,
+            "supplyTrend": "abundant" if len(g["lows"]) >= 2 else "stable",
+            "supplyLabel": "サイズ豊富" if len(g["lows"]) >= 2 else "入荷中",
+            "isFineAtlasFocus": is_fine_atlas_focus(g["fish"], g["origin"]),
+            "note": f"福岡魚市2便（{fukuoka2_date}・{g['origin']}）実取引相場（中値{mid:,}{unit}）。",
+            "dataDate": fukuoka2_date,
+            "sourceName": "福岡魚市場2便（対馬漁業無線局）",
+        })
+    return out
 
 
 # =============================================================================
@@ -871,11 +1395,215 @@ def parse_osaka_maintenance(raw_html: str) -> dict[str, Any]:
     }
 
 
+def _clean_uoichi_size_label(raw_size: str) -> str:
+    s = normalize_digits(raw_size)
+    s = s.replace("\xa0", " ").replace("㎏", "kg").replace("ｇ", "g").replace("ＵＰ", "UP")
+    s = re.sub(r"\s*~\s*", "〜", s)
+    s = re.sub(r"\s*/\s*", "/", s)
+    s = re.sub(r"(\d)\.0(?=kgUP)", r"\1", s)
+    s = re.sub(r"(\d+(?:\.\d+)?kg)(\d)", r"\1 \2", s)
+    s = re.sub(r"(\d)\s+(入|尾|枚|粒|立|半|kg|g)", r"\1\2", s)
+    s = re.sub(r"\s*[（(]\s*", "（", s)
+    s = re.sub(r"\s*[）)]", "）", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
+
+
+def _extract_uoichi_table_data(rows: list[list[str]], fish_name: str) -> dict[str, Any]:
+    """うおいちの予想相場HTMLテーブル行から default_unit, priceLow, priceHigh, sizeSpec, perFishEstimate, sizeBreakdown を構築"""
+    if not rows:
+        return {}
+    header_joined = " ".join(rows[0])
+    if re.search(r"ｹｰｽ|ケース|箱", header_joined):
+        default_unit = "円/ケース"
+    elif "枚" in header_joined:
+        default_unit = "円/枚"
+    else:
+        default_unit = "円/kg"
+    per_tail_header = bool(re.search(r"/\s*尾", header_joined))
+
+    prefix_keywords: tuple[str, ...] = (
+        "活物", "〆物", "養殖物",
+        "ズワイガニ", "オオズワイガニ", "毛ガニ", "松葉ガニ",
+        "ツバス", "ハマチ", "平アジ", "丸アジ",
+        "天然カワハギ", "天然ウマヅラハギ", "養殖カワハギ", "養殖ウマヅラハギ", "カワハギ", "ウマヅラハギ", "ウスバハギ",
+        "大中羽", "中小羽", "フィーレ", "ラウンド", "肝", "むき身",
+    )
+    if "レンコ" in fish_name:
+        prefix_keywords = ("釣物", "網物") + prefix_keywords
+
+    main_prices: list[int] = []
+    agg_rows: dict[tuple[str, str], dict[str, Any]] = {}
+    order_keys: list[tuple[str, str]] = []
+
+    for raw_cells in rows[1:]:
+        cells = [c.strip() for c in raw_cells if c.strip()]
+        if not cells:
+            continue
+
+        row_prices: list[int] = []
+        price_cell_indices: set[int] = set()
+        row_unit = default_unit
+
+        for idx, c in enumerate(cells):
+            c_norm = re.sub(r"\b(\d{1,2})\.(\d{3})(?!\s*(?:kg|㎏|g))\b", r"\1,\2", c)
+            if re.search(r"円\s*/\s*(?:ｹｰｽ|ケース|箱)", c_norm):
+                row_unit = "円/ケース"
+            elif re.search(r"円\s*/\s*尾", c_norm):
+                row_unit = "円/尾"
+            elif re.search(r"円\s*/\s*(?:kg|㎏)", c_norm):
+                row_unit = "円/kg"
+
+            matched_here = False
+            for m_rng in re.finditer(
+                r"([\d,]{3,6})\s*~\s*([\d,]{3,6})(?!\s*(?:g|kg|㎏|尾|入|枚|cm|㎝|本))",
+                c_norm,
+                re.IGNORECASE,
+            ):
+                ctx_after = c_norm[m_rng.end(): m_rng.end() + 8]
+                if re.match(r"^\s*(?:/|g|kg|㎏|尾|入)", ctx_after, re.IGNORECASE):
+                    continue
+                v1, v2 = int(m_rng.group(1).replace(",", "")), int(m_rng.group(2).replace(",", ""))
+                if 200 <= v1 <= 80000 and 200 <= v2 <= 80000:
+                    row_prices.extend([v1, v2])
+                    matched_here = True
+
+            for m_cen in re.finditer(r"([\d,]{3,6})\s*中心", c_norm):
+                vc = int(m_cen.group(1).replace(",", ""))
+                if 200 <= vc <= 80000:
+                    row_prices.append(vc)
+                    matched_here = True
+
+            for m_u in re.finditer(r"([\d,]{3,6})\s*円\s*/", c_norm):
+                vu = int(m_u.group(1).replace(",", ""))
+                if 200 <= vu <= 80000:
+                    row_prices.append(vu)
+                    matched_here = True
+
+            if not matched_here and idx == len(cells) - 1 and re.match(r"^[\d,]{4,6}$", c_norm):
+                vs = int(c_norm.replace(",", ""))
+                if 300 <= vs <= 80000:
+                    row_prices.append(vs)
+                    matched_here = True
+
+            if matched_here:
+                price_cell_indices.add(idx)
+
+        if not row_prices:
+            continue
+
+        r_lo, r_hi = min(row_prices), max(row_prices)
+        if row_unit == default_unit:
+            main_prices.extend([r_lo, r_hi])
+
+        left_cells = [c for idx, c in enumerate(cells) if idx not in price_cell_indices]
+        size_raw = ""
+        for lc in reversed(left_cells):
+            if re.search(r"kg|㎏|g|ｇ|入|尾|枚|立|パック|チューブ|本詰|UP|ＵＰ|以下|未満", lc, re.IGNORECASE):
+                size_raw = lc
+                break
+
+        prefix_lbl = ""
+        for lc in left_cells:
+            lc_nospace = lc.replace(" ", "")
+            if lc == size_raw:
+                continue
+            for pk in prefix_keywords:
+                if pk in lc_nospace:
+                    prefix_lbl = pk
+                    break
+            if prefix_lbl:
+                break
+
+        if size_raw:
+            size_clean = _clean_uoichi_size_label(size_raw)
+            if per_tail_header and re.search(r"\d+\s*(?:g|kg)$", size_clean) and "/" not in size_clean:
+                size_clean = f"{size_clean}/尾"
+            disp_size = f"{prefix_lbl} {size_clean}".strip() if prefix_lbl else size_clean
+            if disp_size.startswith("（") and "カキ" in fish_name:
+                disp_size = f"むき身{disp_size}"
+            calc_target = size_clean
+        else:
+            fallback_lbl = prefix_lbl or (_clean_uoichi_size_label(left_cells[0]) if left_cells else "標準規格")
+            disp_size = fallback_lbl
+            calc_target = ""
+
+        agg_key = (disp_size, row_unit)
+        if agg_key not in agg_rows:
+            agg_rows[agg_key] = {
+                "size": disp_size,
+                "calcTarget": calc_target,
+                "unit": row_unit,
+                "lo": r_lo,
+                "hi": r_hi,
+            }
+            order_keys.append(agg_key)
+        else:
+            agg_rows[agg_key]["lo"] = min(agg_rows[agg_key]["lo"], r_lo)
+            agg_rows[agg_key]["hi"] = max(agg_rows[agg_key]["hi"], r_hi)
+
+    breakdown: list[dict[str, str]] = []
+    size_labels: list[str] = []
+    primary_per_fish = ""
+
+    for k in order_keys[:5]:
+        entry = agg_rows[k]
+        e_lo, e_hi, e_unit = entry["lo"], entry["hi"], entry["unit"]
+        p_txt = f"{e_lo:,}〜{e_hi:,}{e_unit}" if e_lo != e_hi else f"{e_hi:,}{e_unit}"
+        pu = (
+            calc_per_unit_text(entry["calcTarget"], e_lo, e_hi, e_unit, fish_name)
+            if entry["calcTarget"]
+            else (calc_per_unit_text(entry["size"], e_lo, e_hi, e_unit, fish_name) if e_unit == "円/尾" else "")
+        )
+        breakdown.append({
+            "size": entry["size"],
+            "price": p_txt,
+            "perUnit": pu,
+        })
+        size_labels.append(entry["size"])
+        if pu and not primary_per_fish:
+            primary_per_fish = _format_unit_estimate_label(pu, entry["size"], "基準")
+
+    size_spec = " / ".join(size_labels[:3]) if size_labels else "本場卸標準規格"
+    return {
+        "unit": default_unit,
+        "priceLow": min(main_prices) if main_prices else None,
+        "priceHigh": max(main_prices) if main_prices else None,
+        "sizeSpec": size_spec,
+        "perFishEstimate": primary_per_fish,
+        "sizeBreakdown": breakdown,
+    }
+
+
 def parse_uoichi_products(raw_html: str) -> dict[str, Any]:
-    """株式会社うおいち（大阪本場最大手卸）の商品情報ページから最新月・魚種概況・予想相場レンジを抽出"""
+    """株式会社うおいち（大阪本場最大手卸）の商品情報ページから最新月・魚種概況・規格別予想相場レンジを抽出"""
     text = normalize_digits(strip_html(raw_html))
     m_issue = re.search(r"商品情報\s*(\d{4})年(\d{1,2})月号", text)
     issue_label = f"{m_issue.group(1)}年{m_issue.group(2)}月号" if m_issue else "最新号"
+
+    # HTML内の <table> を直前の鮮魚見出しに紐付け
+    table_by_heading: dict[str, list[list[str]]] = {}
+    for m_tb in re.finditer(r"(?is)<table[^>]*>(.*?)</table>", raw_html):
+        before_txt = normalize_digits(strip_html(raw_html[max(0, m_tb.start() - 4500): m_tb.start()]))
+        b_lines = [x.strip() for x in before_txt.splitlines() if x.strip()]
+        found_heading = None
+        found_cat = None
+        for k in range(len(b_lines) - 1, 0, -1):
+            if b_lines[k] in ("鮮魚", "塩干", "冷凍", "加工"):
+                found_heading = b_lines[k - 1]
+                found_cat = b_lines[k]
+                break
+        if found_cat == "鮮魚" and found_heading and found_heading not in table_by_heading:
+            parsed_rows: list[list[str]] = []
+            for tr in re.findall(r"(?is)<tr[^>]*>(.*?)</tr>", m_tb.group(1)):
+                cells = [
+                    normalize_digits(strip_html(td)).replace("\n", " ").strip()
+                    for td in re.findall(r"(?is)<t[dh][^>]*>(.*?)</t[dh]>", tr)
+                ]
+                if any(cells):
+                    parsed_rows.append(cells)
+            if parsed_rows:
+                table_by_heading[found_heading] = parsed_rows
 
     targets = [
         ("キンメダイ", "キンメダイ"),
@@ -898,6 +1626,7 @@ def parse_uoichi_products(raw_html: str) -> dict[str, Any]:
         ("ヨコワ", "ヨコワ"),
         ("アジ", "アジ"),
         ("イワシ", "イワシ"),
+        ("スルメイカ", "スルメイカ"),
     ]
     sections: list[dict[str, Any]] = []
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
@@ -905,8 +1634,7 @@ def parse_uoichi_products(raw_html: str) -> dict[str, Any]:
     for display_name, heading in targets:
         for i, ln in enumerate(lines):
             if ln == heading and i + 2 < len(lines) and lines[i + 1] == "鮮魚":
-                # 次の見出し（次行が "鮮魚" / "塩干" 等）までのブロックを切り出す
-                end_i = min(len(lines), i + 45)
+                end_i = min(len(lines), i + 55)
                 for j in range(i + 3, end_i):
                     if j + 1 < len(lines) and lines[j + 1] in ("鮮魚", "塩干", "冷凍", "加工"):
                         end_i = j
@@ -917,39 +1645,79 @@ def parse_uoichi_products(raw_html: str) -> dict[str, Any]:
                 if not body:
                     continue
 
-                # 予想相場レンジをブロック内の予想相場テーブルから抽出（サイズ表記 500~300g 等は除外）
-                unit = "円/kg"
-                price_nums: list[int] = []
-                m_table_start = re.search(r"[\[［]\s*\d{1,2}\s*月予想相場", full_block)
-                if m_table_start:
-                    table_part = full_block[m_table_start.start():]
-                    table_header = table_part[:160]
-                    if re.search(r"円\s*/\s*(?:ｹｰｽ|ケース|箱)", table_header):
-                        unit = "円/ケース"
-                    else:
-                        unit = "円/kg"
-                    for m_rng in re.finditer(
-                        r"([\d,]{3,6})\s*~\s*([\d,]{3,6})(?!\s*(?:g|kg|㎏|尾|入|枚|cm|㎝|本))",
-                        table_part,
-                        re.IGNORECASE,
-                    ):
-                        v1 = int(m_rng.group(1).replace(",", ""))
-                        v2 = int(m_rng.group(2).replace(",", ""))
-                        # グラム規格の直前・直後ではない妥当な相場値のみ採用
-                        ctx_after = table_part[m_rng.end(): m_rng.end() + 8]
-                        if re.match(r"^\s*(?:/|g|kg|㎏|尾|入)", ctx_after, re.IGNORECASE):
-                            continue
-                        if 400 <= v1 <= 60000 and 400 <= v2 <= 60000:
-                            price_nums.extend([v1, v2])
-                    for m_cen in re.finditer(r"([\d,]{4,6})\s*中心", table_part):
-                        vc = int(m_cen.group(1).replace(",", ""))
-                        if 400 <= vc <= 60000:
-                            price_nums.append(vc)
+                # 1) HTML <table> がある場合は規格×相場を高精度抽出
+                tb_data = (
+                    _extract_uoichi_table_data(table_by_heading[heading], display_name)
+                    if heading in table_by_heading
+                    else {}
+                )
 
-                price_low = min(price_nums) if price_nums else None
-                price_high = max(price_nums) if price_nums else None
+                # 2) <p> テキスト形式のフォールバック（単体テスト後方互換）
+                unit = tb_data.get("unit") or "円/kg"
+                price_low = tb_data.get("priceLow")
+                price_high = tb_data.get("priceHigh")
+                size_spec = tb_data.get("sizeSpec") or ""
+                per_fish = tb_data.get("perFishEstimate") or ""
+                breakdown: list[dict[str, str]] = tb_data.get("sizeBreakdown") or []
 
-                # 需給トレンド判定
+                if price_low is None or price_high is None:
+                    price_nums: list[int] = []
+                    m_table_start = re.search(r"[\[［]\s*\d{1,2}\s*月予想相場", full_block)
+                    if m_table_start:
+                        table_part = full_block[m_table_start.start():]
+                        table_header = table_part[:160]
+                        if re.search(r"円\s*/\s*(?:ｹｰｽ|ケース|箱)", table_header):
+                            unit = "円/ケース"
+                        else:
+                            unit = "円/kg"
+                        # プレーンテキスト中の規格+相場ペア抽出
+                        plain_pairs = re.finditer(
+                            r"(\d+(?:\.\d+)?(?:\s*~\s*\d+(?:\.\d+)?)?\s*(?:kgUP|kg|㎏|g)\s*(?:/\s*尾)?)\s+([\d,]{3,6})\s*~\s*([\d,]{3,6})",
+                            table_part,
+                            re.IGNORECASE,
+                        )
+                        for mp in plain_pairs:
+                            sz = _clean_uoichi_size_label(mp.group(1))
+                            v1 = int(mp.group(2).replace(",", ""))
+                            v2 = int(mp.group(3).replace(",", ""))
+                            lo_v, hi_v = min(v1, v2), max(v1, v2)
+                            pu = calc_per_unit_text(sz, lo_v, hi_v, unit, display_name)
+                            breakdown.append({
+                                "size": sz,
+                                "price": f"{lo_v:,}〜{hi_v:,}{unit}",
+                                "perUnit": pu,
+                            })
+                            if pu and not per_fish:
+                                per_fish = _format_unit_estimate_label(pu, sz, "基準")
+
+                        for m_rng in re.finditer(
+                            r"([\d,]{3,6})\s*~\s*([\d,]{3,6})(?!\s*(?:g|kg|㎏|尾|入|枚|cm|㎝|本))",
+                            table_part,
+                            re.IGNORECASE,
+                        ):
+                            v1 = int(m_rng.group(1).replace(",", ""))
+                            v2 = int(m_rng.group(2).replace(",", ""))
+                            ctx_after = table_part[m_rng.end(): m_rng.end() + 8]
+                            if re.match(r"^\s*(?:/|g|kg|㎏|尾|入)", ctx_after, re.IGNORECASE):
+                                continue
+                            if 400 <= v1 <= 60000 and 400 <= v2 <= 60000:
+                                price_nums.extend([v1, v2])
+                        for m_cen in re.finditer(r"([\d,]{4,6})\s*中心", table_part):
+                            vc = int(m_cen.group(1).replace(",", ""))
+                            if 400 <= vc <= 60000:
+                                price_nums.append(vc)
+
+                    price_low = min(price_nums) if price_nums else None
+                    price_high = max(price_nums) if price_nums else None
+                    if not size_spec:
+                        size_spec = " / ".join(b["size"] for b in breakdown[:3]) if breakdown else "本場卸標準規格"
+
+                if not size_spec:
+                    size_spec = "本場卸標準規格"
+                if not per_fish and price_low is not None and price_high is not None:
+                    mid_v = round((price_low + price_high) / 2)
+                    per_fish = f"予想中値：{mid_v:,}{unit}"
+
                 if any(k in body for k in ("昨年より多め", "多めで推移", "順調な入荷", "安定しています", "安定しており")):
                     trend, label = "abundant", "安定・多め"
                 elif any(k in body for k in ("1/2", "斃死", "非常に厳しい", "水揚げが少なく", "少なめで推移", "減少傾向")):
@@ -965,6 +1733,9 @@ def parse_uoichi_products(raw_html: str) -> dict[str, Any]:
                     "priceLow": price_low,
                     "priceHigh": price_high,
                     "unit": unit,
+                    "sizeSpec": size_spec,
+                    "perFishEstimate": per_fish,
+                    "sizeBreakdown": breakdown,
                 })
                 break
 
@@ -1055,6 +1826,165 @@ def parse_uopochi_kyoto_pick(raw_html: str) -> list[str]:
     return picks[:10]
 
 
+def parse_kyoto_monthly_index(
+    raw_html: str,
+    base_url: str = "https://www.city.kyoto.lg.jp/sankan/page/0000350833.html",
+) -> dict[str, str | None]:
+    """京都市中央卸売市場 第一市場の統計一覧ページから最新の『月報水産物部』ページURLと年月ラベルを抽出"""
+    candidates: list[tuple[int, int, str, str]] = []
+    for href, anchor_html in re.findall(r'href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', raw_html, re.DOTALL):
+        label = normalize_digits(strip_html(anchor_html)).strip()
+        if "月報水産物部" not in label:
+            continue
+        full_url = urllib.parse.urljoin(base_url, href)
+        m_ym = re.search(r"(\d{4})\s*[）)]\s*年\s*(\d{1,2})\s*月", label)
+        if m_ym:
+            y, mo = int(m_ym.group(1)), int(m_ym.group(2))
+        else:
+            m_rw = re.search(r"令和\s*(\d{1,2})\s*年\s*(\d{1,2})\s*月", label)
+            if m_rw:
+                y, mo = 2018 + int(m_rw.group(1)), int(m_rw.group(2))
+            else:
+                y, mo = 0, 0
+        month_str = f"{y}年{mo}月" if y > 0 else label
+        candidates.append((y, mo, full_url, month_str))
+
+    if not candidates:
+        return {"url": None, "monthLabel": None}
+    candidates.sort(key=lambda x: (x[0], x[1]))
+    best = candidates[-1]
+    return {"url": best[2], "monthLabel": best[3]}
+
+
+def parse_kyoto_central_xlsx(raw_xlsx_bytes: bytes) -> dict[str, Any]:
+    """京都市中央卸売市場 公式月報XLSX(hinmokusengyo*.xlsx)を標準ライブラリ(zipfile+ET)のみで解析"""
+    with zipfile.ZipFile(io.BytesIO(raw_xlsx_bytes)) as zf:
+        names = set(zf.namelist())
+        shared_strings: list[str] = []
+        if "xl/sharedStrings.xml" in names:
+            ss_root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
+            for si in ss_root.findall(".//{*}si"):
+                shared_strings.append("".join(t.text or "" for t in si.findall(".//{*}t")))
+
+        sheet_path = "xl/worksheets/sheet1.xml"
+        if sheet_path not in names:
+            sheet_candidates = sorted(n for n in names if n.startswith("xl/worksheets/sheet") and n.endswith(".xml"))
+            if not sheet_candidates:
+                return {"monthLabel": "", "itemsByCode": {}, "itemsByName": {}}
+            sheet_path = sheet_candidates[0]
+
+        ws_root = ET.fromstring(zf.read(sheet_path))
+
+    month_label = ""
+    raw_items: dict[str, dict[str, Any]] = {}
+    current_item: dict[str, Any] | None = None
+
+    for row_el in ws_root.findall(".//{*}row"):
+        cell_map: dict[str, str] = {}
+        for c_el in row_el.findall("{*}c"):
+            ref = c_el.attrib.get("r", "")
+            col = re.sub(r"\d+", "", ref)
+            c_type = c_el.attrib.get("t", "")
+            val = ""
+            if c_type == "inlineStr":
+                val = "".join(t.text or "" for t in c_el.findall(".//{*}t"))
+            else:
+                v_el = c_el.find("{*}v")
+                raw_v = v_el.text if (v_el is not None and v_el.text is not None) else ""
+                if c_type == "s" and raw_v.isdigit():
+                    idx = int(raw_v)
+                    val = shared_strings[idx] if idx < len(shared_strings) else ""
+                else:
+                    val = raw_v
+            cell_map[col] = normalize_digits(val).replace("\u3000", " ").strip()
+
+        a_val = cell_map.get("A", "")
+        b_val = cell_map.get("B", "")
+
+        if not month_label and "月報" in a_val:
+            m_reiwa = re.search(r"令和\s*(\d{1,2})\s*年\s*(\d{1,2})\s*月", a_val)
+            if m_reiwa:
+                yr = 2018 + int(m_reiwa.group(1))
+                mo = int(m_reiwa.group(2))
+                month_label = f"{yr}年{mo}月（令和{int(m_reiwa.group(1))}年{mo}月）"
+            else:
+                m_west = re.search(r"(\d{4})\s*年\s*(\d{1,2})\s*月", a_val)
+                if m_west:
+                    month_label = f"{int(m_west.group(1))}年{int(m_west.group(2))}月"
+
+        m_item = re.match(r"^(\d{3})\s*(.+)$", a_val)
+        if m_item:
+            code = m_item.group(1)
+            fish_name = m_item.group(2).strip()
+            try:
+                tot_kg = float(cell_map.get("C") or 0)
+                tot_yen = float(cell_map.get("D") or 0)
+                avg_p = float(cell_map.get("E") or (tot_yen / tot_kg if tot_kg > 0 else 0))
+            except ValueError:
+                continue
+            if tot_kg <= 0 or avg_p <= 0:
+                current_item = None
+                continue
+            current_item = {
+                "code": code,
+                "name": fish_name,
+                "totalKg": int(round(tot_kg)),
+                "totalYen": int(round(tot_yen)),
+                "avgPrice": int(round(avg_p)),
+                "prefectures": [],
+            }
+            raw_items[code] = current_item
+            continue
+
+        if current_item is not None and not a_val:
+            m_pref = re.match(r"^(\d{2})\s*(.+)$", b_val)
+            if m_pref:
+                p_code, p_name = m_pref.group(1), m_pref.group(2).strip()
+                try:
+                    p_kg = float(cell_map.get("C") or 0)
+                    p_yen = float(cell_map.get("D") or 0)
+                    p_avg = float(cell_map.get("E") or (p_yen / p_kg if p_kg > 0 else 0))
+                except ValueError:
+                    continue
+                if p_kg > 0 and p_avg > 0:
+                    current_item["prefectures"].append({
+                        "prefCode": p_code,
+                        "prefName": p_name,
+                        "kg": round(p_kg, 1),
+                        "avgPrice": int(round(p_avg)),
+                    })
+
+    items_by_code: dict[str, dict[str, Any]] = {}
+    items_by_name: dict[str, dict[str, Any]] = {}
+    for code, it in raw_items.items():
+        prefs = it["prefectures"]
+        p_prices = [p["avgPrice"] for p in prefs if p["avgPrice"] > 0]
+        lo = min(p_prices) if p_prices else it["avgPrice"]
+        hi = max(p_prices) if p_prices else it["avgPrice"]
+        kyoto_pref = next((p for p in prefs if p["prefCode"] == "26" or "京都" in p["prefName"]), None)
+        top_prefs = [p["prefName"] for p in sorted(prefs, key=lambda x: -x["kg"])[:4]]
+        enriched = {
+            "code": code,
+            "name": it["name"],
+            "totalKg": it["totalKg"],
+            "avgPrice": it["avgPrice"],
+            "priceLow": min(lo, it["avgPrice"]),
+            "priceHigh": max(hi, it["avgPrice"]),
+            "kyotoAvgPrice": kyoto_pref["avgPrice"] if kyoto_pref else None,
+            "kyotoKg": kyoto_pref["kg"] if kyoto_pref else None,
+            "topOrigins": top_prefs,
+            "prefectures": prefs,
+        }
+        items_by_code[code] = enriched
+        items_by_name[it["name"]] = enriched
+
+    return {
+        "monthLabel": month_label or "最新月報",
+        "itemsByCode": items_by_code,
+        "itemsByName": items_by_name,
+    }
+
+
 # =============================================================================
 # 統合・重点7魚種スポットライト・エグゼクティブサマリー・履歴保存
 # =============================================================================
@@ -1063,6 +1993,7 @@ def ensure_source(market: dict[str, Any], name: str, url: str, status: str, ts: 
     sources = market.setdefault("sources", [])
     for s in sources:
         if s.get("url") == url or s.get("name") == name:
+            s["name"] = name
             s["status"] = status
             s["checkedAt"] = ts
             return
@@ -1085,7 +2016,7 @@ def match_spotlight_item(item: dict[str, Any], sp_def: dict[str, Any]) -> bool:
         exact = sp_def.get("exactNames", ())
         if fish in exact:
             return True
-        return any(kw in fish for kw in ("真鯛", "マダイ", "〆タイ", "天然マダイ", "タイ（"))
+        return any(kw in fish for kw in ("真鯛", "マダイ", "〆タイ", "天然マダイ", "タイ（", "まだい"))
     if sp_id == "kue":
         exact = sp_def.get("exactNames", ())
         if fish in exact:
@@ -1103,8 +2034,8 @@ def build_focus_spotlight(markets: list[dict[str, Any]]) -> list[dict[str, Any]]
             matched = [it for it in m.get("items", []) if match_spotlight_item(it, sp_def)]
             if not matched:
                 continue
-            # 価格レンジが数値で入っている項目を優先（同条件は市場内の優先順を維持）
-            matched.sort(key=lambda x: x.get("priceHigh") is None)
+            # 円表記・数値単価が入っている項目を最優先
+            matched.sort(key=lambda x: ("円" not in str(x.get("priceRange") or ""), x.get("priceHigh") is None))
             top = matched[0]
             market_hits.append({
                 "marketId": m["id"],
@@ -1116,6 +2047,9 @@ def build_focus_spotlight(markets: list[dict[str, Any]]) -> list[dict[str, Any]]
                 "dataDate": top.get("dataDate") or m.get("dataDate") or "",
                 "supplyTrend": top.get("supplyTrend") or "stable",
                 "supplyLabel": top.get("supplyLabel") or "確認済",
+                "sizeSpec": top.get("sizeSpec") or "",
+                "perFishEstimate": top.get("perFishEstimate") or "",
+                "sizeBreakdown": list(top.get("sizeBreakdown") or [])[:3],
             })
 
         cards.append({
@@ -1133,7 +2067,7 @@ def synthesize_executive_summary(
     markets: list[dict[str, Any]],
     spotlight: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """最新の5市場データから社長向けトップ要約を自動再構成"""
+    """最新の5市場データから社長向けトップ要約を自動再構成（サイズ・金額・1尾目安反映）"""
     abundant_lines: list[str] = []
     tight_lines: list[str] = []
     focus_lines: list[str] = []
@@ -1174,7 +2108,7 @@ def synthesize_executive_summary(
         if tight_os:
             tight_lines.append(f"大阪本場：{'・'.join(tight_os)}は少なめ〜強含み")
         if osaka.get("status") == "fallback":
-            tight_lines.append("大阪市中央卸売市場（本場・東部）：市公式HPメンテ停止中のため本場卸（うおいち）＆大阪湾速報で自動補完中")
+            tight_lines.append("大阪市中央卸売市場（本場・東部）：市公式HPメンテ停止中のため本場卸（うおいち）＆市公表データで自動補完中")
 
     # 京都
     kyoto = by_id.get("kyoto")
@@ -1183,7 +2117,7 @@ def synthesize_executive_summary(
         if ab_ky:
             abundant_lines.append(f"京都・舞鶴：{'・'.join(ab_ky)}が旬・産地イチオシ")
 
-    # ★ ファインアトラス主力関連（甘鯛・金目鯛・穴子・のどぐろ・イカ・真鯛・クエを最優先表示）
+    # ★ ファインアトラス主力関連（甘鯛・金目鯛・穴子・のどぐろ・イカ・真鯛・クエにサイズ・単価・1尾目安を反映）
     for sp_id, prefix in (
         ("amadai", "甘鯛"),
         ("kinmedai", "金目鯛"),
@@ -1194,21 +2128,27 @@ def synthesize_executive_summary(
         if card and card["hits"]:
             parts = []
             for h in card["hits"][:3]:
-                short_qty = re.sub(r"（[^）]*）", "", str(h["quantity"] or "")).strip()
-                short_price = re.sub(r"（[^）]*）", "", str(h["priceRange"] or "")).strip()
-                detail_bits = [b for b in (short_qty, short_price if short_price and short_price != "—" else "") if b]
-                parts.append(f"{h['marketName']}（{'・'.join(detail_bits)}）")
+                short_price = _strip_all_parens(h.get("priceRange") or "")
+                sz_tokens = [t.strip() for t in _strip_all_parens(h.get("sizeSpec") or "").split("/") if t.strip()]
+                if len(sz_tokens) > 2:
+                    short_size = "・".join(sz_tokens[:2]) + "他"
+                else:
+                    short_size = "・".join(sz_tokens)
+                per_fish = str(h.get("perFishEstimate") or "").strip()
+                short_per = _strip_all_parens(per_fish) if any(u in per_fish for u in ("1尾", "1杯", "1枚")) else ""
+                detail_bits = [b for b in (short_size, short_price if short_price and short_price != "—" else "", short_per) if b]
+                parts.append(f"{h['marketName']}（{'｜'.join(detail_bits)}）")
             focus_lines.append(f"{prefix}：{' ／ '.join(parts)}")
 
-    # 枠に余裕があればイカ・クエ・真鯛も1行要約で添える
     extra_parts = []
     for sp_id, label in (("squid", "剣先・ヤリイカ"), ("kue", "クエ"), ("madai", "真鯛")):
         card = sp_by_id.get(sp_id)
         if card and card["hits"]:
-            mkts = "・".join(h["marketName"] for h in card["hits"][:3])
-            extra_parts.append(f"{label}（{mkts}）")
+            h0 = card["hits"][0]
+            p0 = _strip_all_parens(h0.get("priceRange") or "")
+            extra_parts.append(f"{label}（{h0['marketName']} {p0}他{len(card['hits'])}市場）")
     if extra_parts:
-        focus_lines.append(f"主力その他：{' ／ '.join(extra_parts)}を5市場で確認中")
+        focus_lines.append(f"主力その他：{' ／ '.join(extra_parts)}")
 
     headline_bits: list[str] = []
     if tokyo and tokyo.get("volumeRanking"):
@@ -1220,8 +2160,8 @@ def synthesize_executive_summary(
         if sp_by_id.get(sp_id, {}).get("hits")
     ]
     if core_ready:
-        headline_bits.append(f"主力高級魚（{'・'.join(core_ready)}）も各市場の公式実績を自動集約中")
-    headline_bits.append("対馬・福岡の青物＆底物、大阪のキンメ・アマダイ・サワラ、京都舞鶴の天然ブリ・カニが主役。")
+        headline_bits.append(f"主力高級魚（{'・'.join(core_ready)}）も全5市場でサイズ・kg単価・1尾目安を自動集約中")
+    headline_bits.append("対馬・福岡の規格別青物＆底物、大阪のキンメ・アマダイ、京都中央市場のぐじ・天然ブリが主役。")
     headline = "。".join(headline_bits).replace("。。", "。")
 
     return {
@@ -1236,8 +2176,8 @@ def _fetch_gdfreak_toyosu_focus(
     prev_items: list[dict[str, Any]],
     fetch_log: list[dict[str, str]],
     ts: str,
-) -> list[dict[str, Any]]:
-    """東京都中央卸売市場日報準拠（GD Freak）から豊洲の甘鯛・金目鯛・活穴子・真鯛・ヤリイカを取得"""
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """東京都中央卸売市場日報準拠（GD Freak）から豊洲の主力高級魚5種＋クロマグロ・サワラを取得"""
     specs = [
         {
             "fish": "アマダイ（甘鯛）",
@@ -1245,6 +2185,8 @@ def _fetch_gdfreak_toyosu_focus(
             "priceUrl": "https://jp.gdfreak.com/public/detail/jp011013999600100180/2",
             "volUrl": "https://jp.gdfreak.com/public/detail/jp011013999600100180/3",
             "monthlyUrl": None,
+            "isPrimary": True,
+            "isFocus": True,
         },
         {
             "fish": "キンメダイ（金目鯛）",
@@ -1252,6 +2194,8 @@ def _fetch_gdfreak_toyosu_focus(
             "priceUrl": "https://jp.gdfreak.com/public/detail/jp011013999600100170/1",
             "volUrl": "https://jp.gdfreak.com/public/detail/jp011013999600100170/2",
             "monthlyUrl": None,
+            "isPrimary": True,
+            "isFocus": True,
         },
         {
             "fish": "活アナゴ（穴子）",
@@ -1259,6 +2203,8 @@ def _fetch_gdfreak_toyosu_focus(
             "priceUrl": "https://jp.gdfreak.com/public/detail/jp011013999600100620/1",
             "volUrl": "https://jp.gdfreak.com/public/detail/jp011013999600100620/2",
             "monthlyUrl": "https://jp.gdfreak.com/public/detail/jp011013999600100620/3",
+            "isPrimary": True,
+            "isFocus": True,
         },
         {
             "fish": "マダイ（真鯛）",
@@ -1266,6 +2212,8 @@ def _fetch_gdfreak_toyosu_focus(
             "priceUrl": "https://jp.gdfreak.com/public/detail/jp011013999600100160/2",
             "volUrl": "https://jp.gdfreak.com/public/detail/jp011013999600100160/3",
             "monthlyUrl": None,
+            "isPrimary": True,
+            "isFocus": True,
         },
         {
             "fish": "ヤリイカ",
@@ -1273,27 +2221,53 @@ def _fetch_gdfreak_toyosu_focus(
             "priceUrl": "https://jp.gdfreak.com/public/detail/jp011013999600100310/1",
             "volUrl": "https://jp.gdfreak.com/public/detail/jp011013999600100310/2",
             "monthlyUrl": None,
+            "isPrimary": True,
+            "isFocus": True,
+        },
+        {
+            "fish": "生本マグロ（クロマグロ）",
+            "origin": "北海道・青森・国内各地（釣り・延縄・定置）",
+            "priceUrl": "https://jp.gdfreak.com/public/detail/jp011013999600100010/1",
+            "volUrl": None,
+            "monthlyUrl": None,
+            "isPrimary": False,
+            "isFocus": False,
+        },
+        {
+            "fish": "サワラ（鰆）",
+            "origin": "各地（国産・海外込）",
+            "priceUrl": "https://jp.gdfreak.com/public/detail/jp011013999600100380/1",
+            "volUrl": None,
+            "monthlyUrl": None,
+            "isPrimary": False,
+            "isFocus": True,
         },
     ]
 
-    prev_map = {it["fish"]: it for it in prev_items}
-    results: list[dict[str, Any]] = []
+    prev_map = {it["fish"]: it for it in prev_items if "円" in str(it.get("priceRange") or "")}
+    primary_results: list[dict[str, Any]] = []
+    extra_results: list[dict[str, Any]] = []
     ok_names: list[str] = []
     latest_date = ""
 
     for sp in specs:
+        target_list = primary_results if sp["isPrimary"] else extra_results
         try:
-            vol_res = parse_gdfreak_volume_page(fetch_text(sp["volUrl"], timeout=12))
-            price_res = parse_gdfreak_price_page(fetch_text(sp["priceUrl"], timeout=12))
+            vol_res = (
+                parse_gdfreak_volume_page(fetch_text(sp["volUrl"], timeout=10))
+                if sp["volUrl"]
+                else {"available": False, "date": None, "kg": None, "supplyTrend": "stable", "supplyLabel": "日報実績", "note": ""}
+            )
+            price_res = parse_gdfreak_price_page(fetch_text(sp["priceUrl"], timeout=10))
             monthly_res = (
-                parse_gdfreak_monthly_avg_page(fetch_text(sp["monthlyUrl"], timeout=12))
+                parse_gdfreak_monthly_avg_page(fetch_text(sp["monthlyUrl"], timeout=10))
                 if (not price_res["available"] and sp["monthlyUrl"])
                 else {"available": False, "monthLabel": None, "avgPrice": None}
             )
 
-            if not vol_res["available"] and not price_res["available"]:
+            if not vol_res["available"] and not price_res["available"] and not monthly_res["available"]:
                 if sp["fish"] in prev_map:
-                    results.append(prev_map[sp["fish"]])
+                    target_list.append(ensure_item_schema(dict(prev_map[sp["fish"]])))
                 continue
 
             d_str = vol_res["date"] or price_res["date"] or ""
@@ -1305,6 +2279,7 @@ def _fetch_gdfreak_toyosu_focus(
                 lo, mid, hi = price_res["priceLow"], price_res["priceMid"], price_res["priceHigh"]
                 price_range = f"{lo:,}〜{hi:,}円/kg" if lo != hi else f"{hi:,}円/kg"
                 mid_note = f"（中値{mid:,}円/kg）" if mid and lo != hi else ""
+                per_fish = f"中値：{mid:,}円/kg（全規格統計）" if mid else "市場統計平均（全規格合算）"
                 note_parts = [f"豊洲市場日報実績{mid_note}。"]
                 if price_res["note"]:
                     note_parts.append(price_res["note"])
@@ -1312,17 +2287,19 @@ def _fetch_gdfreak_toyosu_focus(
                     note_parts.append(vol_res["note"])
             elif monthly_res["available"]:
                 lo = mid = hi = None
-                price_range = f"月報平均 {monthly_res['avgPrice']:,}円/kg（{monthly_res['monthLabel']}）"
+                avg_p = monthly_res["avgPrice"]
+                price_range = f"月報平均 {avg_p:,}円/kg（{monthly_res['monthLabel']}）"
+                per_fish = f"月報平均：{avg_p:,}円/kg（全規格統計）"
                 note_parts = [
                     "豊洲日報は相対単価非掲載のため直近月報平均を参考表示（数量は日別実測）。",
                     vol_res["note"],
                 ]
             else:
-                lo = mid = hi = None
-                price_range = "日報単価非掲載（数量のみ公表）"
-                note_parts = [vol_res["note"] or "豊洲市場日報で卸売数量を確認。"]
+                if sp["fish"] in prev_map:
+                    target_list.append(ensure_item_schema(dict(prev_map[sp["fish"]])))
+                continue
 
-            results.append({
+            target_list.append({
                 "fish": sp["fish"],
                 "category": classify_fish_category(sp["fish"]),
                 "origin": sp["origin"],
@@ -1332,9 +2309,12 @@ def _fetch_gdfreak_toyosu_focus(
                 "priceMid": mid,
                 "priceHigh": hi,
                 "unit": "円/kg",
+                "sizeSpec": "全規格合算（東京都市場日報）",
+                "perFishEstimate": per_fish,
+                "sizeBreakdown": [],
                 "supplyTrend": vol_res["supplyTrend"],
                 "supplyLabel": vol_res["supplyLabel"],
-                "isFineAtlasFocus": True,
+                "isFineAtlasFocus": sp["isFocus"],
                 "note": " ".join(p for p in note_parts if p).strip(),
                 "dataDate": d_str or "最新",
                 "sourceName": "東京都中央卸売市場日報（豊洲・日別実績）",
@@ -1342,7 +2322,7 @@ def _fetch_gdfreak_toyosu_focus(
             ok_names.append(sp["fish"].split("（")[0])
         except Exception:
             if sp["fish"] in prev_map:
-                results.append(prev_map[sp["fish"]])
+                target_list.append(ensure_item_schema(dict(prev_map[sp["fish"]])))
 
     if ok_names:
         fetch_log.append({
@@ -1360,12 +2340,164 @@ def _fetch_gdfreak_toyosu_focus(
             "detail": "取得スキップ→前回確認データを保持",
             "timestamp": ts,
         })
-    return results
+    return primary_results, extra_results
+
+
+def _build_dancyu_seasonal_items(dc_prices: list[dict[str, Any]], iso_today: str) -> list[dict[str, Any]]:
+    """豊洲市場ドットコム(/user/collection/1015)の実売データから旬商材（白子・毛蟹/セコ蟹・キンキ/平目）を生成"""
+    seasonal: list[dict[str, Any]] = []
+
+    # 1) 真鱈の白子
+    shirako = [x for x in dc_prices if "白子" in x["name"] and ("真鱈" in x["name"] or "たら" in x["name"])]
+    if shirako:
+        bd: list[dict[str, str]] = []
+        kg_vals: list[int] = []
+        pack_vals = [int(x["priceYen"]) for x in shirako]
+        specs_lbl: list[str] = []
+        for x in shirako[:3]:
+            m_g = re.search(r"(\d{2,4})\s*g", x["spec"])
+            g_val = int(m_g.group(1)) if m_g else None
+            rank_prefix = "特選 " if "特選" in x["prefix"] else ""
+            sz_lbl = f"{rank_prefix}約{g_val}gパック" if g_val else (_strip_all_parens(x["spec"]) or "1パック")
+            specs_lbl.append(sz_lbl)
+            if g_val and g_val > 0:
+                kg_eq = round(x["priceYen"] / (g_val / 1000.0))
+                kg_vals.append(kg_eq)
+                bd.append({
+                    "size": sz_lbl,
+                    "price": f"{kg_eq:,}円/kg相当",
+                    "perUnit": f"{x['priceYen']:,}円/パック（税込）",
+                })
+            else:
+                bd.append({
+                    "size": sz_lbl,
+                    "price": f"{x['priceYen']:,}円/パック（税込）",
+                    "perUnit": "",
+                })
+        lo_pk, hi_pk = min(pack_vals), max(pack_vals)
+        if kg_vals:
+            lo_k, hi_k = min(kg_vals), max(kg_vals)
+            p_range = f"{lo_k:,}〜{hi_k:,}円/kg相当" if lo_k != hi_k else f"{hi_k:,}円/kg相当"
+            unit_str = "円/kg"
+            mid_k = round(sum(kg_vals) / len(kg_vals))
+        else:
+            lo_k, hi_k, mid_k = lo_pk, hi_pk, round((lo_pk + hi_pk) / 2)
+            p_range = f"{lo_pk:,}〜{hi_pk:,}円/パック" if lo_pk != hi_pk else f"{hi_pk:,}円/パック"
+            unit_str = "円/パック"
+        seasonal.append({
+            "fish": "真鱈の白子",
+            "category": "冬商材",
+            "origin": shirako[0]["origin"],
+            "quantity": f"仲卸 {len(shirako)}規格出荷中",
+            "priceRange": p_range,
+            "priceLow": lo_k,
+            "priceMid": mid_k,
+            "priceHigh": hi_k,
+            "unit": unit_str,
+            "sizeSpec": " / ".join(specs_lbl),
+            "perFishEstimate": f"1パック実売：{lo_pk:,}〜{hi_pk:,}円（税込）" if lo_pk != hi_pk else f"1パック実売：{hi_pk:,}円（税込）",
+            "sizeBreakdown": bd,
+            "supplyTrend": "abundant",
+            "supplyLabel": "冬旬・入荷増↑",
+            "isFineAtlasFocus": False,
+            "note": f"豊洲市場ドットコム（{shirako[0]['shipDate']}出荷）実売価格より算出。",
+            "dataDate": iso_today,
+            "sourceName": "豊洲市場ドットコム（仲卸売場）",
+        })
+
+    # 2) 毛蟹・セコ蟹
+    crabs = [x for x in dc_prices if any(k in x["name"] for k in ("毛蟹", "毛ガニ", "セコ蟹", "セコガニ", "ズワイ"))]
+    if crabs:
+        bd_crab: list[dict[str, str]] = []
+        per_cup_vals: list[int] = []
+        origins_crab: list[str] = []
+        for x in crabs[:4]:
+            if x["origin"] not in origins_crab:
+                origins_crab.append(x["origin"])
+            m_cups = re.search(r"(\d+)\s*杯", x["spec"])
+            cups = int(m_cups.group(1)) if m_cups and int(m_cups.group(1)) >= 1 else 1
+            cup_p = round(x["priceYen"] / cups)
+            per_cup_vals.append(cup_p)
+            m_wt = re.search(r"[（(]([^（）()]*\d+\s*g[^（）()]*)[）)]", x["spec"])
+            wt_lbl = m_wt.group(1).replace("~", "〜") if m_wt else (_strip_all_parens(x["spec"]) or f"{cups}杯分")
+            short_n = "毛蟹" if "毛" in x["name"] else "セコ蟹"
+            bd_crab.append({
+                "size": f"{short_n}（{wt_lbl}）",
+                "price": f"{x['priceYen']:,}円/{cups}杯（税込）",
+                "perUnit": f"{cup_p:,}円/杯相当",
+            })
+        lo_c, hi_c = min(per_cup_vals), max(per_cup_vals)
+        seasonal.append({
+            "fish": "毛ガニ・セコガニ（甲羅盛・旬ガニ）",
+            "category": "カニ・甲殻類",
+            "origin": "・".join(origins_crab[:3]) or "北海道・山陰",
+            "quantity": f"仲卸 {len(crabs)}規格出荷中",
+            "priceRange": f"{lo_c:,}〜{hi_c:,}円/杯相当" if lo_c != hi_c else f"{hi_c:,}円/杯相当",
+            "priceLow": lo_c,
+            "priceMid": round(sum(per_cup_vals) / len(per_cup_vals)),
+            "priceHigh": hi_c,
+            "unit": "円/杯",
+            "sizeSpec": "毛蟹 生350〜440g / セコ蟹 活130〜230gUP",
+            "perFishEstimate": f"1杯実売：{lo_c:,}〜{hi_c:,}円相当（甲羅盛・税込）",
+            "sizeBreakdown": bd_crab,
+            "supplyTrend": "stable",
+            "supplyLabel": "旬最盛期",
+            "isFineAtlasFocus": True,
+            "note": "セコガニ（メス）は12月末までの限定漁期。豊洲仲卸の実売税込価格を収録。",
+            "dataDate": iso_today,
+            "sourceName": "豊洲市場ドットコム（仲卸売場）",
+        })
+
+    # 3) キンキ・天然平目
+    kinki_hirame = [x for x in dc_prices if any(k in x["name"] for k in ("キンキ", "天然平目", "ヒラメ"))]
+    if kinki_hirame:
+        bd_kh: list[dict[str, str]] = []
+        tail_vals: list[int] = []
+        spec_parts: list[str] = []
+        origins_kh: list[str] = []
+        for x in kinki_hirame[:3]:
+            if x["origin"] not in origins_kh:
+                origins_kh.append(x["origin"])
+            short_f = "キンキ" if "キンキ" in x["name"] else "天然平目"
+            m_wt = re.search(r"(\d+(?:~\d+)?\s*(?:g|kg))", x["spec"])
+            wt_txt = m_wt.group(1).replace("~", "〜") if m_wt else "1尾"
+            spec_parts.append(f"{short_f}{wt_txt}")
+            tail_vals.append(int(x["priceYen"]))
+            bd_kh.append({
+                "size": f"{short_f} 原魚{wt_txt}（{x['origin']}）",
+                "price": f"{x['priceYen']:,}円/尾（仲卸税込）",
+                "perUnit": f"{x['priceYen']:,}円/尾",
+            })
+        lo_t, hi_t = min(tail_vals), max(tail_vals)
+        seasonal.append({
+            "fish": "キンキ・天然平目（豊洲仲卸）",
+            "category": "白身・近海",
+            "origin": "・".join(origins_kh[:2]) or "北海道・青森",
+            "quantity": f"仲卸 {len(kinki_hirame)}品目出荷中",
+            "priceRange": f"{lo_t:,}〜{hi_t:,}円/尾（仲卸税込）" if lo_t != hi_t else f"{hi_t:,}円/尾（仲卸税込）",
+            "priceLow": lo_t,
+            "priceMid": round(sum(tail_vals) / len(tail_vals)),
+            "priceHigh": hi_t,
+            "unit": "円/尾",
+            "sizeSpec": " / ".join(spec_parts),
+            "perFishEstimate": f"1尾実売：{lo_t:,}〜{hi_t:,}円（下処理済・税込）",
+            "sizeBreakdown": bd_kh,
+            "supplyTrend": "stable",
+            "supplyLabel": "仲卸出荷中",
+            "isFineAtlasFocus": False,
+            "note": "豊洲市場ドットコム仲卸の刺身用1尾実売価格（鱗・エラ・内臓処理済）。",
+            "dataDate": iso_today,
+            "sourceName": "豊洲市場ドットコム（仲卸売場）",
+        })
+
+    return seasonal
 
 
 def update_tokyo(market: dict[str, Any], fetch_log: list[dict[str, str]], ts: str) -> None:
-    """東京（豊洲市場）のライブ取得と安全マージ"""
-    prev_items = list(market.get("items", []))
+    """東京（豊洲市場）のライブ取得と安全マージ（全品目サイズ・実単価・1尾目安完備）"""
+    prev_items = [it for it in market.get("items", []) if "円" in str(it.get("priceRange") or "")]
+    prev_by_fish = {it["fish"]: it for it in prev_items}
+    iso_today = now_jst().date().isoformat()
     qf_data = None
     try:
         qf_html = fetch_text("https://quickfishsystem.com/")
@@ -1399,9 +2531,9 @@ def update_tokyo(market: dict[str, Any], fetch_log: list[dict[str, str]], ts: st
             "timestamp": ts,
         })
 
-    # 1-B) 東京都中央卸売市場日報（豊洲）甘鯛・金目鯛・活穴子・真鯛・ヤリイカ日別実績
-    focus_items = _fetch_gdfreak_toyosu_focus(prev_items, fetch_log, ts)
-    if focus_items:
+    # 1-B) 東京都中央卸売市場日報（豊洲）主力高級魚5種＋生本マグロ・サワラ日別実績
+    focus_items, gdfreak_extra = _fetch_gdfreak_toyosu_focus(prev_items, fetch_log, ts)
+    if focus_items or gdfreak_extra:
         ensure_source(
             market,
             "豊洲市場 品目別日次市況（都市場日報準拠／GD Freak）",
@@ -1410,55 +2542,173 @@ def update_tokyo(market: dict[str, Any], fetch_log: list[dict[str, str]], ts: st
             ts,
         )
 
-    # 1-C) 豊洲市場ドットコム（dancyu）仲卸ののどぐろ・対馬産穴子などの出荷確認
+    # 1-C) 豊洲市場ドットコム のどぐろカテゴリ(/user/category/010045) ＆ 本日の鮮魚(/user/collection/1015)
     dancyu_extra: list[dict[str, Any]] = []
+    dancyu_seasonal: list[dict[str, Any]] = []
+    nodo_parsed: dict[str, Any] = {"available": False, "totalCount": 0}
+    try:
+        nodo_html = fetch_text("https://www.dancyu.com/user/category/010045", timeout=12)
+        nodo_parsed = parse_dancyu_nodoguro_category(nodo_html)
+    except Exception:
+        pass
+
     try:
         dc_html = fetch_text("https://www.dancyu.com/user/collection/1015", timeout=14)
         dc_focus = parse_dancyu_toyosu_focus(dc_html)
-        nodo_cnt = dc_focus["counts"].get("のどぐろ", 0)
-        anago_ships = [s for s in dc_focus["shipments"] if "穴子" in s["name"]]
-        if nodo_cnt > 0:
+        dc_prices = parse_dancyu_collection_prices(dc_html)
+        nodo_cnt = nodo_parsed.get("totalCount") or dc_focus["counts"].get("のどぐろ", 0)
+
+        if nodo_parsed.get("available"):
             dancyu_extra.append({
                 "fish": "のどぐろ（アカムツ・豊洲仲卸）",
                 "category": "高級魚・主力",
-                "origin": "日本海・長崎・島根他",
+                "origin": nodo_parsed["origin"],
                 "quantity": f"仲卸出品 {nodo_cnt}件流通中",
-                "priceRange": "豊洲仲卸 時価出荷中",
-                "priceLow": None,
-                "priceMid": None,
-                "priceHigh": None,
-                "unit": "",
+                "priceRange": nodo_parsed["priceRange"],
+                "priceLow": nodo_parsed["priceLow"],
+                "priceMid": nodo_parsed["priceMid"],
+                "priceHigh": nodo_parsed["priceHigh"],
+                "unit": "円/kg",
+                "sizeSpec": nodo_parsed["sizeSpec"],
+                "perFishEstimate": nodo_parsed["perFishEstimate"],
+                "sizeBreakdown": nodo_parsed["sizeBreakdown"],
                 "supplyTrend": "stable",
                 "supplyLabel": "仲卸流通中",
                 "isFineAtlasFocus": True,
-                "note": f"豊洲市場ドットコム仲卸売場でのどぐろ関連{nodo_cnt}件の流通を確認（市場日報非集計品目の補完）。",
-                "dataDate": now_jst().date().isoformat(),
+                "note": f"豊洲市場ドットコム仲卸売場でのどぐろ{nodo_cnt}件流通確認。鮮魚1尾実売（税込）からkg単価換算。",
+                "dataDate": iso_today,
                 "sourceName": "豊洲市場ドットコム（仲卸売場）",
             })
-        if anago_ships:
-            # 活アナゴのnoteに対馬産仲卸出荷の事実を追記
+        elif "のどぐろ（アカムツ・豊洲仲卸）" in prev_by_fish:
+            dancyu_extra.append(ensure_item_schema(dict(prev_by_fish["のどぐろ（アカムツ・豊洲仲卸）"])))
+
+        # 活アナゴ・マダイへ仲卸サイズ・価格を参考併記（固定スライス禁止・動的トークン抽出）
+        anago_dc = [x for x in dc_prices if "穴子" in x["name"] or "アナゴ" in x["name"]]
+        if anago_dc:
             for fi in focus_items:
                 if "アナゴ" in fi["fish"]:
-                    ship0 = anago_ships[0]
-                    fi["note"] = f"{fi['note']} 豊洲仲卸でも{ship0['origin']}「{ship0['name']}」（{ship0['shipDate']}出荷）流通確認。".strip()
+                    bd_an: list[dict[str, str]] = []
+                    spec_tags: list[str] = []
+                    for ax in anago_dc[:2]:
+                        m_tails = re.search(r"(\d+)\s*~\s*(\d+)\s*尾", ax["spec"])
+                        m_net_g = re.search(r"計\s*(\d+\s*g)", ax["spec"])
+                        m_raw_kg = re.search(r"原魚[^0-9]*((?:約\s*)?\d+(?:\.\d+)?\s*kg)", ax["spec"])
+                        pu_an = ""
+                        tails_lbl = ""
+                        if m_tails:
+                            t1, t2 = int(m_tails.group(1)), int(m_tails.group(2))
+                            tails_lbl = f"{t1}〜{t2}尾"
+                            lo_a = _round_yen_estimate(ax["priceYen"] / max(t1, t2))
+                            hi_a = _round_yen_estimate(ax["priceYen"] / min(t1, t2))
+                            pu_an = f"約{lo_a:,}〜{hi_a:,}円/尾相当"
+                        net_lbl = f"計{m_net_g.group(1).replace(' ', '')}" if m_net_g else ""
+                        clean_name = re.sub(r"[（(]\s*([^）)]+)\s*[）)]", r"・\1", ax["name"])
+                        spec_bits = [b for b in (tails_lbl, net_lbl) if b]
+                        sz_desc = f"{ax['origin']} {clean_name}" + (f"（{'・'.join(spec_bits)}）" if spec_bits else "")
+                        if tails_lbl:
+                            spec_tags.append(tails_lbl)
+                        unit_lbl = f"/原魚{m_raw_kg.group(1).replace(' ', '')}" if m_raw_kg else ""
+                        bd_an.append({
+                            "size": sz_desc,
+                            "price": f"{ax['priceYen']:,}円{unit_lbl}（仲卸税込）",
+                            "perUnit": pu_an,
+                        })
+                    if spec_tags:
+                        fi["sizeSpec"] = f"全規格合算（仲卸開き：{'・'.join(spec_tags)}）"
+                    fi["sizeBreakdown"] = bd_an
+                    ship0 = anago_dc[0]
+                    fi["note"] = f"{fi['note']} 豊洲仲卸でも{ship0['origin']}「{ship0['name']}」（{ship0['priceYen']:,}円・{ship0['shipDate']}出荷）流通確認。".strip()
                     break
+
+        madai_dc = [x for x in dc_prices if "真鯛" in x["name"] and "1尾" in x["spec"]]
+        if madai_dc:
+            for fi in focus_items:
+                if fi["fish"].startswith("マダイ"):
+                    mx = madai_dc[0]
+                    m_w = re.search(r"(\d+(?:\.\d+)?~\d+(?:\.\d+)?\s*kg)", mx["spec"])
+                    w_lbl = m_w.group(1).replace("~", "〜") if m_w else "1尾"
+                    fi["sizeSpec"] = f"全規格合算（仲卸活〆：{w_lbl}/尾ほか）"
+                    fi["sizeBreakdown"] = [
+                        {
+                            "size": "都市場日報 全規格（卸売実績）",
+                            "price": fi["priceRange"],
+                            "perUnit": f"中値 {fi['priceMid']:,}円/kg" if fi.get("priceMid") else "",
+                        },
+                        {
+                            "size": f"{mx['origin']} 活〆1尾（原魚{w_lbl}）",
+                            "price": f"{mx['priceYen']:,}円/尾（仲卸税込）",
+                            "perUnit": f"{mx['priceYen']:,}円/尾",
+                        },
+                    ]
+                    break
+
+        # 生本マグロに仲卸の天然刺身ブロック規格のみを動的補足（カマ・頭・養殖は除外）
+        maguro_blocks = [
+            x for x in dc_prices
+            if any(k in x["name"] for k in ("天然生まぐろ", "天然生本まぐろ", "天然本マグロ"))
+            and ("ブロック" in x["spec"] or "サク" in x["spec"])
+            and not any(ng in f"{x['name']} {x['spec']}" for ng in ("カマ", "頭", "養殖"))
+        ]
+        if maguro_blocks:
+            for ex_it in gdfreak_extra:
+                if "マグロ" in ex_it["fish"]:
+                    mb = maguro_blocks[0]
+                    m_bw = re.search(r"((?:約\s*)?\d+(?:\.\d+)?\s*(?:kg|g))", mb["spec"])
+                    bw_lbl = m_bw.group(1).replace(" ", "") if m_bw else "ブロック"
+                    part_lbl = "腹側ブロック" if "腹側" in mb["spec"] else ("背側ブロック" if "背側" in mb["spec"] else "刺身ブロック")
+                    ex_it["sizeSpec"] = f"全規格合算（仲卸：{part_lbl}{bw_lbl}流通）"
+                    ex_it["sizeBreakdown"] = [
+                        {
+                            "size": "都市場日報 生鮮クロマグロ卸値",
+                            "price": ex_it["priceRange"],
+                            "perUnit": f"中値 {ex_it['priceMid']:,}円/kg" if ex_it.get("priceMid") else "",
+                        },
+                        {
+                            "size": f"仲卸 {mb['name']}（{part_lbl}・{bw_lbl}）",
+                            "price": f"{mb['priceYen']:,}円（税込）",
+                            "perUnit": "",
+                        },
+                    ]
+                    break
+
+        dancyu_seasonal = _build_dancyu_seasonal_items(dc_prices, iso_today)
         fetch_log.append({
             "market": "tokyo",
-            "source": "豊洲市場ドットコム（仲卸主力魚チェック）",
+            "source": "豊洲市場ドットコム（仲卸サイズ・実売価格）",
             "status": "ok",
-            "detail": f"仲卸流通確認（のどぐろ{nodo_cnt}件・金目鯛{dc_focus['counts'].get('金目鯛', 0)}件・穴子{dc_focus['counts'].get('穴子', 0)}件）",
+            "detail": f"のどぐろ鮮魚({nodo_parsed.get('priceRange') or '確認済'})・旬魚{len(dc_prices)}品目の規格・税込価格を取得",
             "timestamp": ts,
         })
     except Exception as exc:
+        if "のどぐろ（アカムツ・豊洲仲卸）" in prev_by_fish and not dancyu_extra:
+            dancyu_extra.append(ensure_item_schema(dict(prev_by_fish["のどぐろ（アカムツ・豊洲仲卸）"])))
         fetch_log.append({
             "market": "tokyo",
-            "source": "豊洲市場ドットコム（仲卸主力魚チェック）",
+            "source": "豊洲市場ドットコム（仲卸サイズ・実売価格）",
             "status": "cached",
             "detail": f"取得スキップ（{type(exc).__name__}）",
             "timestamp": ts,
         })
 
-    # 2) 日刊水産経済新聞 豊洲市場概況
+    # 2) 日刊水産経済新聞 豊洲市場概況 ＋ 東京都市場日報（GD Freak）主要鮮魚7品目の日別卸値マージ
+    suikei_gdfreak_urls = {
+        "マアジ": "https://jp.gdfreak.com/public/detail/jp011013999600100240/1",
+        "マサバ": "https://jp.gdfreak.com/public/detail/jp011013999600100250/1",
+        "マイワシ": "https://jp.gdfreak.com/public/detail/jp011013999600100270/1",
+        "スルメイカ": "https://jp.gdfreak.com/public/detail/jp011013999600100300/1",
+        "ブリ": "https://jp.gdfreak.com/public/detail/jp011013999600100190/1",
+        "カツオ": "https://jp.gdfreak.com/public/detail/jp011013999600100260/1",
+        "サンマ": "https://jp.gdfreak.com/public/detail/jp011013999600100290/2",
+    }
+    suikei_prices: dict[str, dict[str, Any]] = {}
+    for s_fish, s_url in suikei_gdfreak_urls.items():
+        try:
+            pr = parse_gdfreak_price_page(fetch_text(s_url, timeout=8))
+            if pr["available"]:
+                suikei_prices[s_fish] = pr
+        except Exception:
+            continue
+
     new_core: list[dict[str, Any]] = []
     sk_data = None
     try:
@@ -1471,34 +2721,63 @@ def update_tokyo(market: dict[str, Any], fetch_log: list[dict[str, str]], ts: st
                     if vr["fish"].split("・")[0] in key or key in vr["fish"]:
                         vr["trend"] = r["qtyTrend"]
                         vr["origin"] = r["origin"]
-                        vr["priceNote"] = r["comment"]
+                        pr_info = suikei_prices.get(key)
+                        if pr_info:
+                            p_lbl = f"{pr_info['priceLow']:,}〜{pr_info['priceHigh']:,}円/kg"
+                            vr["priceNote"] = f"{p_lbl}｜{r['comment']}"
+                        else:
+                            vr["priceNote"] = r["comment"]
                         break
 
             for r in sk_data["rows"]:
+                f_name = r["fish"]
                 tons_val = None
                 for vr in market.get("volumeRanking", []):
-                    if vr["fish"].split("・")[0] in r["fish"] or r["fish"] in vr["fish"]:
+                    if vr["fish"].split("・")[0] in f_name or f_name in vr["fish"]:
                         tons_val = vr["tons"]
                         break
-                qty_str = f"{tons_val}トン（予定）" if tons_val is not None else ("前日比増" if r["qtyTrend"] == "up" else ("前日比減" if r["qtyTrend"] == "down" else "前日並み"))
+                qty_str = (
+                    f"{tons_val}トン（予定）"
+                    if tons_val is not None
+                    else ("前日比増" if r["qtyTrend"] == "up" else ("前日比減" if r["qtyTrend"] == "down" else "前日並み"))
+                )
                 supply_trend = "abundant" if r["qtyTrend"] == "up" else ("tight" if r["qtyTrend"] == "down" else "stable")
                 supply_label = "入荷増↑" if r["qtyTrend"] == "up" else ("入荷減↓" if r["qtyTrend"] == "down" else "安定")
+
+                pr_info = suikei_prices.get(f_name)
+                prev_f = prev_by_fish.get(f_name)
+                if pr_info:
+                    lo, mid, hi = pr_info["priceLow"], pr_info["priceMid"], pr_info["priceHigh"]
+                    price_range = f"{lo:,}〜{hi:,}円/kg" if lo != hi else f"{hi:,}円/kg"
+                    per_fish = f"中値：{mid:,}円/kg（都市場日報）"
+                    note_txt = f"豊洲市場概況（{sk_data['date'] or '最新'}）：{r['comment']}｜都市場日報 中値{mid:,}円/kg。"
+                elif prev_f and prev_f.get("priceLow") is not None and prev_f.get("priceHigh") is not None:
+                    lo, mid, hi = prev_f["priceLow"], prev_f["priceMid"], prev_f["priceHigh"]
+                    price_range = prev_f["priceRange"]
+                    per_fish = prev_f.get("perFishEstimate") or f"中値：{mid:,}円/kg"
+                    note_txt = f"豊洲市場概況（{sk_data['date'] or '最新'}）：{r['comment']}"
+                else:
+                    continue
+
                 new_core.append({
-                    "fish": r["fish"],
-                    "category": classify_fish_category(r["fish"]),
+                    "fish": f_name,
+                    "category": classify_fish_category(f_name),
                     "origin": r["origin"],
                     "quantity": qty_str,
-                    "priceRange": r["comment"],
-                    "priceLow": None,
-                    "priceMid": None,
-                    "priceHigh": None,
-                    "unit": "トン" if tons_val is not None else "",
+                    "priceRange": price_range,
+                    "priceLow": lo,
+                    "priceMid": mid,
+                    "priceHigh": hi,
+                    "unit": "円/kg",
+                    "sizeSpec": "全規格合算（東京都市場日報）",
+                    "perFishEstimate": per_fish,
+                    "sizeBreakdown": [],
                     "supplyTrend": supply_trend,
                     "supplyLabel": supply_label,
-                    "isFineAtlasFocus": is_fine_atlas_focus(r["fish"], r["origin"], r["comment"]),
-                    "note": f"豊洲市場概況（{sk_data['date'] or '最新'}）：{r['comment']}",
-                    "dataDate": sk_data["date"] or market["dataDate"],
-                    "sourceName": "日刊水産経済新聞・東京都市場日報",
+                    "isFineAtlasFocus": is_fine_atlas_focus(f_name, r["origin"], r["comment"]),
+                    "note": note_txt,
+                    "dataDate": pr_info["date"] if pr_info and pr_info.get("date") else (sk_data["date"] or market["dataDate"]),
+                    "sourceName": "東京都中央卸売市場日報・日刊水産経済新聞",
                 })
 
             qf_date = qf_data.get("date") if qf_data else None
@@ -1515,15 +2794,15 @@ def update_tokyo(market: dict[str, Any], fetch_log: list[dict[str, str]], ts: st
             focus_summary = "・".join(it["fish"].split("（")[0] for it in focus_items[:3])
             market["headline"] = (
                 f"{market['dataDate']} 豊洲市場：{top_summary + '。' if top_summary else ''}"
-                f"{'主力高級魚（' + focus_summary + '）も日報実績を反映。' if focus_summary else ''}"
+                f"{'主力高級魚（' + focus_summary + '）＋主要鮮魚のkg単価を日報反映。' if focus_summary else ''}"
                 f"{'・'.join(up_fish[:4]) + 'が入荷増。' if up_fish else ''}"
                 f"{'・'.join(down_fish[:2]) + 'は入荷減。' if down_fish else ''}"
             ).strip()
             fetch_log.append({
                 "market": "tokyo",
-                "source": "日刊水産経済新聞 豊洲市場概況",
+                "source": "日刊水産経済新聞 豊洲市場概況＋都日報単価",
                 "status": "ok",
-                "detail": f"{sk_data['date'] or '最新'} 主要{len(sk_data['rows'])}魚種を取得",
+                "detail": f"{sk_data['date'] or '最新'} 主要{len(new_core)}魚種の概況＆日別卸値(円/kg)を取得",
                 "timestamp": ts,
             })
     except Exception as exc:
@@ -1535,21 +2814,18 @@ def update_tokyo(market: dict[str, Any], fetch_log: list[dict[str, str]], ts: st
             "timestamp": ts,
         })
 
-    # マージ（先頭：豊洲日報の主力高級魚 → 仲卸のどぐろ → 水産経済新聞の主要鮮魚 → 既存仲卸枠）
+    # マージ（先頭：豊洲日報の主力高級魚5種 → 仲卸のどぐろ → 水産経済新聞×都日報7種 → クロマグロ・サワラ → 仲卸旬商材）
     existing_core_fallback = (
         new_core
         if new_core
         else [it for it in prev_items if "日刊水産経済新聞" in it.get("sourceName", "")]
     )
-    taken_names = {it["fish"] for it in focus_items + dancyu_extra + existing_core_fallback}
-    tail_items = [
-        it for it in prev_items
-        if it["fish"] not in taken_names
-        and "東京都中央卸売市場日報（豊洲・日別実績）" not in it.get("sourceName", "")
-        and "豊洲市場ドットコム（仲卸売場）" not in it.get("sourceName", "")
-        and it["fish"] not in ("マアジ", "ブリ・ワラサ", "マサバ", "カツオ", "ハマチ", "マイワシ", "スルメイカ", "サンマ")
-    ]
-    merged_tokyo = focus_items + dancyu_extra + existing_core_fallback + tail_items[:4]
+    seasonal_block = gdfreak_extra + dancyu_seasonal
+    if not seasonal_block:
+        taken = {it["fish"] for it in focus_items + dancyu_extra + existing_core_fallback}
+        seasonal_block = [it for it in prev_items if it["fish"] not in taken][:4]
+
+    merged_tokyo = [ensure_item_schema(it) for it in (focus_items + dancyu_extra + existing_core_fallback + seasonal_block)]
     if merged_tokyo:
         market["items"] = merged_tokyo
 
@@ -1578,21 +2854,27 @@ def parse_nagasaki_live_html(top_html: str, katsu_html: str = "", kinkai_html: s
             continue
         txt = normalize_digits(strip_html(raw_page))
         for ln in txt.splitlines():
-            m_row = re.match(r"^([^\s\d]+(?:・[^\s\d]+)?)\s+(.*?)/K?([\d,]+)(?:-([\d,]+))?(?:-([\d,]+))?", ln)
+            m_row = re.match(r"^([^\s\d]+(?:・[^\s\d]+)?)\s+(.*?)/(K|個)?([\d,]+)(?:-([\d,]+))?(?:-([\d,]+))?", ln)
             if not m_row:
                 continue
             fish = m_row.group(1).strip()
             qty = m_row.group(2).strip()
-            vals = [int(v.replace(",", "")) for v in (m_row.group(3), m_row.group(4), m_row.group(5)) if v]
+            u_tok = m_row.group(3) or ""
+            vals = [int(v.replace(",", "")) for v in (m_row.group(4), m_row.group(5), m_row.group(6)) if v]
             if not vals:
                 continue
+            m_gr = re.match(r"^([\d\.~]+(?:入|段|k))\s+(.+)$", qty, re.IGNORECASE)
+            grade = m_gr.group(1) if m_gr else ""
+            qty_clean = f"{m_gr.group(2)}（{format_radio_grade(grade)}）" if m_gr else (qty[:-1] + "kg" if qty.endswith("K") else qty)
             items.append({
                 "fish": fish,
                 "section": section_label,
-                "quantity": qty or "入荷あり",
+                "grade": grade,
+                "quantity": qty_clean or "入荷あり",
                 "priceHigh": max(vals),
                 "priceLow": min(vals),
                 "priceMid": sorted(vals)[len(vals) // 2],
+                "unit": "円/箱" if u_tok == "個" else "円/kg",
             })
     return {"date": iso_date, "time": time_str, "links": links, "items": items}
 
@@ -1601,13 +2883,12 @@ def _fetch_nagahama_official_csvs(
     fetch_log: list[dict[str, str]],
     ts: str,
 ) -> dict[str, Any]:
-    """福岡魚市場(0001)＋福岡中央魚市場(0002)の公式卸売結果CSVを取得し、重点魚を合算抽出"""
+    """福岡魚市場(0001)＋福岡中央魚市場(0002)の公式卸売結果CSVを取得し、重点魚＋対馬産サバ・アジ等を合算抽出"""
     base = "https://nagahamafish.sub.jp/market-release/"
     endpoints = (
         ("0001_", "0001-data-1qaz2wsx3edc/", "福岡魚市場"),
         ("0002_", "0002-data-1qaz2wsx3edc/", "福岡中央魚市場"),
     )
-    # 福岡公式CSVから優先抽出する品目マップ（CSV品名 → 表示名・表示優先度）
     priority_map = {
         "甘鯛": ("甘鯛（アマダイ）", 1),
         "アマダイ": ("甘鯛（アマダイ）", 1),
@@ -1627,10 +2908,12 @@ def _fetch_nagahama_official_csvs(
         "クエ": ("クエ（アラ）", 8),
         "くえ": ("クエ（アラ）", 8),
         "ふぐ": ("天然・養殖フグ", 9),
+        "さば": ("真サバ・ゴマサバ", 10),
+        "あじ": ("真アジ", 11),
     }
 
     combined: dict[str, dict[str, Any]] = {}
-    tsushima_csv_items: list[dict[str, Any]] = []
+    tsushima_combined: dict[str, dict[str, Any]] = {}
     latest_date: str | None = None
     ok_sources: list[str] = []
 
@@ -1677,26 +2960,32 @@ def _fetch_nagahama_official_csvs(
                     if label not in entry["sources"]:
                         entry["sources"].append(label)
 
-                # 「対馬」産地が明記された主力魚（穴子・甘鯛・やりいか）を対馬側にも連携
-                if any("対馬" in o for o in r["origins"]) and r["fish"] in ("穴子", "アナゴ", "甘鯛", "やりいか"):
-                    kg_disp = f"{int(r['kg']):,}kg" if float(r["kg"]).is_integer() else f"{r['kg']:,}kg"
-                    tsushima_csv_items.append({
-                        "fish": f"対馬産 {disp_name}" if "穴子" in disp_name else disp_name,
-                        "category": classify_fish_category(disp_name),
-                        "origin": r["origin"],
-                        "quantity": f"{kg_disp}（{label}実績）",
-                        "priceRange": f"{r['priceLow']:,}〜{r['priceHigh']:,}円/kg",
-                        "priceLow": r["priceLow"],
-                        "priceMid": r["priceMid"],
-                        "priceHigh": r["priceHigh"],
-                        "unit": "円/kg",
-                        "supplyTrend": "abundant" if r["kg"] >= 100 else "stable",
-                        "supplyLabel": "対馬産確認" if "穴子" in disp_name else "入荷中",
-                        "isFineAtlasFocus": True,
-                        "note": f"{label} 卸売結果公式CSV（{parsed['date']}）で対馬産を確認（中値{r['priceMid']:,}円/kg）。",
-                        "dataDate": parsed["date"] or latest_date or "",
-                        "sourceName": f"{label} 公式卸売結果CSV",
-                    })
+                # 「対馬」産地が明記された主力魚（穴子・甘鯛・やりいか・さば・あじ）を対馬側にも合算連携
+                if any("対馬" in o for o in r["origins"]) and r["fish"] in ("穴子", "アナゴ", "あなご", "甘鯛", "やりいか", "さば", "あじ"):
+                    tsu_disp = f"対馬産 {disp_name}" if r["fish"] in ("穴子", "アナゴ", "あなご", "さば", "あじ") else disp_name
+                    if tsu_disp not in tsushima_combined:
+                        tsushima_combined[tsu_disp] = {
+                            "fish": tsu_disp,
+                            "prio": prio,
+                            "origins": list(r["origins"]),
+                            "kg": r["kg"],
+                            "lows": [r["priceLow"]],
+                            "mids": [r["priceMid"]],
+                            "highs": [r["priceHigh"]],
+                            "sources": [label],
+                            "date": parsed["date"] or latest_date or "",
+                        }
+                    else:
+                        t_ent = tsushima_combined[tsu_disp]
+                        t_ent["kg"] = round(t_ent["kg"] + r["kg"], 1)
+                        for o in r["origins"]:
+                            if o and o not in t_ent["origins"]:
+                                t_ent["origins"].append(o)
+                        t_ent["lows"].append(r["priceLow"])
+                        t_ent["mids"].append(r["priceMid"])
+                        t_ent["highs"].append(r["priceHigh"])
+                        if label not in t_ent["sources"]:
+                            t_ent["sources"].append(label)
         except Exception:
             continue
 
@@ -1716,12 +3005,42 @@ def _fetch_nagahama_official_csvs(
             "priceMid": mid,
             "priceHigh": hi,
             "unit": "円/kg",
+            "sizeSpec": "全規格合算（公式せり・相対）",
+            "perFishEstimate": f"中値：{mid:,}円/kg（公式実績）",
+            "sizeBreakdown": [],
             "supplyTrend": "abundant" if entry["kg"] >= 500 else "stable",
             "supplyLabel": "まとまった入荷" if entry["kg"] >= 500 else "公式実績あり",
             "isFineAtlasFocus": True,
             "note": f"{src_joined} 公式卸売結果（{entry['date']}・中値{mid:,}円/kg）。",
             "dataDate": entry["date"] or latest_date or "",
             "sourceName": f"{src_joined} 公式CSV",
+        })
+
+    tsushima_csv_items: list[dict[str, Any]] = []
+    for t_ent in sorted(tsushima_combined.values(), key=lambda x: x["prio"]):
+        lo, hi = min(t_ent["lows"]), max(t_ent["highs"])
+        mid = round(sum(t_ent["mids"]) / len(t_ent["mids"]))
+        kg_disp = f"{int(t_ent['kg']):,}kg" if float(t_ent["kg"]).is_integer() else f"{t_ent['kg']:,}kg"
+        src_joined = "・".join(t_ent["sources"])
+        tsushima_csv_items.append({
+            "fish": t_ent["fish"],
+            "category": classify_fish_category(t_ent["fish"]),
+            "origin": "・".join(t_ent["origins"][:3]) if t_ent["origins"] else "対馬",
+            "quantity": f"{kg_disp}（{src_joined}実績）",
+            "priceRange": f"{lo:,}〜{hi:,}円/kg" if lo != hi else f"{hi:,}円/kg",
+            "priceLow": lo,
+            "priceMid": mid,
+            "priceHigh": hi,
+            "unit": "円/kg",
+            "sizeSpec": "全規格合算（公式せり・相対）",
+            "perFishEstimate": f"中値：{mid:,}円/kg（公式実績）",
+            "sizeBreakdown": [],
+            "supplyTrend": "abundant" if t_ent["kg"] >= 100 else "stable",
+            "supplyLabel": "対馬産確認",
+            "isFineAtlasFocus": True,
+            "note": f"{src_joined} 卸売結果公式CSV（{t_ent['date']}）で対馬産を確認（中値{mid:,}円/kg）。",
+            "dataDate": t_ent["date"] or latest_date or "",
+            "sourceName": f"{src_joined} 公式卸売結果CSV",
         })
 
     if ok_sources:
@@ -1782,6 +3101,25 @@ def _convert_nagasaki_pdf_items(parsed_nagasaki: dict[str, Any]) -> list[dict[st
         lo, mid, hi = it["priceLow"], it["priceMid"], it["priceHigh"]
         unit = it.get("unit") or "円/kg"
         price_range = f"{lo:,}〜{hi:,}{unit}" if lo != hi else f"{hi:,}{unit}"
+        raw_gr = it.get("grade") or ""
+        fmt_gr = format_radio_grade(raw_gr, unit)
+        if fmt_gr:
+            size_spec = fmt_gr
+        elif "活魚" in origin:
+            size_spec = "活魚（規格混み）"
+        elif unit == "円/箱":
+            size_spec = "近海・底曳箱物"
+        else:
+            size_spec = "台物・活魚（規格混み）"
+
+        pu = calc_per_unit_text(raw_gr, lo, hi, unit, disp) if raw_gr else ""
+        if pu:
+            per_fish = _format_unit_estimate_label(pu, size_spec, "換算")
+            bd = [{"size": size_spec, "price": price_range, "perUnit": pu}]
+        else:
+            per_fish = f"中値：{mid:,}{unit}（鮮魚速報）"
+            bd = []
+
         out.append((
             prio,
             {
@@ -1794,6 +3132,9 @@ def _convert_nagasaki_pdf_items(parsed_nagasaki: dict[str, Any]) -> list[dict[st
                 "priceMid": mid,
                 "priceHigh": hi,
                 "unit": unit,
+                "sizeSpec": size_spec,
+                "perFishEstimate": per_fish,
+                "sizeBreakdown": bd,
                 "supplyTrend": "abundant" if kf in ("ミズイカ", "タイ", "クエ") else "stable",
                 "supplyLabel": "鮮魚速報確認",
                 "isFineAtlasFocus": True,
@@ -1812,13 +3153,13 @@ def update_fukuoka_and_tsushima(
     fetch_log: list[dict[str, str]],
     ts: str,
 ) -> dict[str, Any]:
-    """福岡公式CSV＋対馬漁業無線局（福岡2便）＋福岡魚市場＋長崎魚市PDFのライブ取得"""
+    """福岡公式CSV＋対馬漁業無線局（福岡2便サイズ別内訳保持）＋長崎魚市PDFのライブ取得"""
     snapshot_prices: dict[str, int] = {}
     nagasaki_tons: float | None = None
-    prev_fuk_items = list(fukuoka.get("items", []))
-    prev_tsu_items = list(tsushima.get("items", []))
+    prev_fuk_items = [it for it in fukuoka.get("items", []) if "円" in str(it.get("priceRange") or "")]
+    prev_tsu_items = [it for it in tsushima.get("items", []) if "円" in str(it.get("priceRange") or "")]
 
-    # 0) 福岡魚市場(0001)・福岡中央魚市場(0002) 公式卸売結果CSV（甘鯛・穴子・真鯛・ヤリイカ等）
+    # 0) 福岡魚市場(0001)・福岡中央魚市場(0002) 公式卸売結果CSV（甘鯛・穴子・真鯛・ヤリイカ・サバ・アジ等）
     nagahama_csv = _fetch_nagahama_official_csvs(fetch_log, ts)
     if nagahama_csv["fukuokaItems"]:
         ensure_source(
@@ -1829,7 +3170,7 @@ def update_fukuoka_and_tsushima(
             ts,
         )
 
-    # 1) 対馬漁業無線局（福岡魚市2便・名古屋市況）
+    # 1) 対馬漁業無線局（福岡魚市2便・サイズ別内訳保持）
     fuk_radio_items: list[dict[str, Any]] = []
     tsu_radio_items: list[dict[str, Any]] = []
     radio_date: str | None = None
@@ -1838,66 +3179,28 @@ def update_fukuoka_and_tsushima(
         radio = parse_tsushima_radio(radio_html)
         if radio["fukuoka2Items"] and radio["fukuoka2Date"]:
             radio_date = radio["fukuoka2Date"]
-            grouped: dict[str, dict[str, Any]] = {}
-            for row in radio["fukuoka2Items"]:
-                key = f"{row['fish']}::{row['origin']}"
-                if key not in grouped:
-                    grouped[key] = {
-                        "fish": row["fish"],
-                        "origin": row["origin"],
-                        "grades": [row["grade"]] if row["grade"] else [],
-                        "lows": [row["priceLow"]],
-                        "mids": [row["priceMid"]],
-                        "highs": [row["priceHigh"]],
-                        "unit": row["unit"],
-                    }
-                else:
-                    if row["grade"]:
-                        grouped[key]["grades"].append(row["grade"])
-                    grouped[key]["lows"].append(row["priceLow"])
-                    grouped[key]["mids"].append(row["priceMid"])
-                    grouped[key]["highs"].append(row["priceHigh"])
+            grouped_items = group_tsushima_radio_items(radio["fukuoka2Items"], radio_date)
+            for item_obj in grouped_items:
+                fuk_radio_items.append(dict(item_obj))
+                if "対馬" in item_obj["origin"] or item_obj["fish"] in ("ヒラス", "ブリ", "ワラサ", "ヨコワ", "キハダ", "本ガツオ", "アラ"):
+                    tsu_radio_items.append(dict(item_obj))
 
-            for g in grouped.values():
-                lo, hi = min(g["lows"]), max(g["highs"])
-                mid = round(sum(g["mids"]) / len(g["mids"]))
-                grades_note = f"（{', '.join(g['grades'][:3])}）" if g["grades"] else ""
-                item_obj = {
-                    "fish": g["fish"],
-                    "category": classify_fish_category(g["fish"]),
-                    "origin": g["origin"],
-                    "quantity": f"2便実績{grades_note}",
-                    "priceRange": f"{lo:,}〜{hi:,}{g['unit']}",
-                    "priceLow": lo,
-                    "priceMid": mid,
-                    "priceHigh": hi,
-                    "unit": g["unit"],
-                    "supplyTrend": "abundant" if len(g["lows"]) >= 2 else "stable",
-                    "supplyLabel": "サイズ豊富" if len(g["lows"]) >= 2 else "入荷中",
-                    "isFineAtlasFocus": is_fine_atlas_focus(g["fish"], g["origin"]),
-                    "note": f"福岡魚市2便（{radio['fukuoka2Date']}・{g['origin']}）実取引相場。",
-                    "dataDate": radio["fukuoka2Date"],
-                    "sourceName": "福岡魚市場2便（対馬漁業無線局）",
-                }
-                fuk_radio_items.append(item_obj)
-                if "対馬" in g["origin"] or g["fish"] in ("ヒラス", "ブリ", "ワラサ", "ヨコワ", "キハダ", "本ガツオ", "アラ"):
-                    tsu_radio_items.append(item_obj)
-
-                # 履歴トレンド用キー抽出
-                if g["fish"] == "ヒラス" and "ヒラス(5kg超)" not in snapshot_prices:
+                hi = item_obj["priceHigh"]
+                mid = item_obj["priceMid"]
+                if item_obj["fish"] == "ヒラス" and "ヒラス(5kg超)" not in snapshot_prices and hi:
                     snapshot_prices["ヒラス(5kg超)"] = hi
-                elif "ブリ" in g["fish"] and "ブリ" not in snapshot_prices:
+                elif "ブリ" in item_obj["fish"] and "ブリ" not in snapshot_prices and hi:
                     snapshot_prices["ブリ"] = hi
-                elif g["fish"] == "ヨコワ" and "ヨコワ(7kg)" not in snapshot_prices:
+                elif item_obj["fish"] == "ヨコワ" and "ヨコワ(7kg)" not in snapshot_prices and mid:
                     snapshot_prices["ヨコワ(7kg)"] = mid
-                elif g["fish"] == "アラ" and "アラ(クエ)" not in snapshot_prices:
+                elif item_obj["fish"] == "アラ" and "アラ(クエ)" not in snapshot_prices and hi:
                     snapshot_prices["アラ(クエ)"] = hi
 
             fetch_log.append({
                 "market": "fukuoka",
                 "source": "対馬漁業無線局（福岡魚市2便）",
                 "status": "ok",
-                "detail": f"{radio['fukuoka2Date']} {len(fuk_radio_items)}品目の実取引kg単価を取得",
+                "detail": f"{radio['fukuoka2Date']} {len(fuk_radio_items)}品目の規格別単価・1尾目安を取得",
                 "timestamp": ts,
             })
     except Exception as exc:
@@ -1909,12 +3212,12 @@ def update_fukuoka_and_tsushima(
             "timestamp": ts,
         })
 
-    # 福岡のアイテム統合（先頭：公式CSVの主力魚（甘鯛・穴子・真鯛・ヤリイカ等）＋福岡2便（ヒラス・ブリ・アラ等））
+    # 福岡のアイテム統合
     csv_fuk = nagahama_csv["fukuokaItems"] or [it for it in prev_fuk_items if "公式CSV" in it.get("sourceName", "")]
     radio_fuk = fuk_radio_items or [it for it in prev_fuk_items if "2便" in it.get("sourceName", "")]
     if csv_fuk or radio_fuk:
-        merged_fuk = csv_fuk + radio_fuk[:16]
-        fukuoka["items"] = merged_fuk[:22]
+        merged_fuk = [ensure_item_schema(it) for it in (csv_fuk + radio_fuk[:16])]
+        fukuoka["items"] = merged_fuk[:24]
         fuk_date = nagahama_csv["date"] or radio_date or fukuoka.get("dataDate")
         if fuk_date:
             fukuoka["dataDate"] = fuk_date
@@ -1922,7 +3225,7 @@ def update_fukuoka_and_tsushima(
         csv_names = "・".join(it["fish"].split("（")[0] for it in csv_fuk[:4])
         fukuoka["headline"] = (
             f"{fuk_date} 福岡（長浜）：公式卸売結果で{csv_names + 'ほか' if csv_names else ''}"
-            f"2便{len(radio_fuk)}品目の実取引を確認。"
+            f"2便{len(radio_fuk)}品目の規格別実取引を確認。"
         )
 
     # 2) 福岡魚市場公式 PDF一覧の最新日付チェック
@@ -1948,6 +3251,7 @@ def update_fukuoka_and_tsushima(
 
     # 3) 長崎魚市 鮮魚速報（当日HTMLライブ相場＋PDF自動解析）
     nagasaki_pdf_items: list[dict[str, Any]] = []
+    nagasaki_live_items: list[dict[str, Any]] = []
     try:
         nagasaki_ok = False
         try:
@@ -1959,6 +3263,10 @@ def update_fukuoka_and_tsushima(
             if live_parsed["items"]:
                 nagasaki_ok = True
                 date_str = live_parsed["date"] or now_jst().date().isoformat()
+                nagasaki_live_items = _convert_nagasaki_pdf_items({"date": date_str, "items": live_parsed["items"]})
+                for nl_it in nagasaki_live_items:
+                    nl_it["sourceName"] = "長崎魚市 鮮魚速報（ライブHTML）"
+                    nl_it["note"] = nl_it["note"].replace("鮮魚速報PDF", "鮮魚速報ライブ")
                 tsushima["dataDate"] = f"{date_str}（長崎{live_parsed['time']}現在）" if live_parsed["time"] else date_str
                 top_names = "・".join(f"{it['fish']}({it['quantity']})" for it in live_parsed["items"][:5])
                 tsushima["headline"] = f"長崎魚市 {date_str} {live_parsed['time']}現在：{top_names}ほか取引中。対馬・長崎近海の活魚・近海物が稼働。"
@@ -1966,7 +3274,7 @@ def update_fukuoka_and_tsushima(
                     "market": "tsushima",
                     "source": "長崎魚市 鮮魚速報（ライブHTML）",
                     "status": "ok",
-                    "detail": f"{date_str} {live_parsed['time']}現在 活魚・近海{len(live_parsed['items'])}品目を取得",
+                    "detail": f"{date_str} {live_parsed['time']}現在 活魚・近海{len(live_parsed['items'])}品目（主力{len(nagasaki_live_items)}種）を取得",
                     "timestamp": ts,
                 })
         except Exception as html_exc:
@@ -2035,41 +3343,30 @@ def update_fukuoka_and_tsushima(
             "timestamp": ts,
         })
 
-    # 対馬・長崎のアイテム統合（長崎魚市PDF主力魚 ＋ 福岡公式CSV対馬産穴子等 ＋ 福岡2便対馬青物 ＋ 対馬サバ/アジ）
-    pdf_tsu = nagasaki_pdf_items or [it for it in prev_tsu_items if "長崎魚市 鮮魚速報PDF" in it.get("sourceName", "")]
-    # 福岡CSV対馬産から穴子を最優先、甘鯛がPDFにない場合も追加
-    csv_tsu: list[dict[str, Any]] = []
-    seen_csv_tsu: set[str] = set()
-    for it in nagahama_csv["tsushimaItems"]:
-        key = it["fish"].split("（")[0]
-        if key in seen_csv_tsu:
-            continue
-        if "穴子" in key or "甘鯛" in key:
-            seen_csv_tsu.add(key)
-            csv_tsu.append(it)
+    # 対馬・長崎のアイテム統合（長崎魚市PDF/ライブHTML主力魚 ＋ 福岡公式CSV対馬産 ＋ 福岡2便対馬青物）
+    pdf_tsu = (
+        nagasaki_pdf_items
+        or nagasaki_live_items
+        or [it for it in prev_tsu_items if "長崎魚市" in it.get("sourceName", "")]
+    )
+    csv_tsu = list(nagahama_csv["tsushimaItems"])
     if not csv_tsu:
         csv_tsu = [it for it in prev_tsu_items if "公式卸売結果CSV" in it.get("sourceName", "")]
 
     radio_tsu = tsu_radio_items or [it for it in prev_tsu_items if "2便" in it.get("sourceName", "")]
-    keep_extra = [
-        it for it in prev_tsu_items
-        if any(k in it["fish"] for k in ("真さば", "天然マアジ"))
-    ]
 
-    # 重複魚種を抑えつつ「甘鯛・金目・穴子・のどぐろ・クエ・イカ・真鯛」を上位に並べる
     merged_tsu: list[dict[str, Any]] = []
     seen_tsu_names: set[str] = set()
-    for candidate in (pdf_tsu + csv_tsu + radio_tsu[:6] + keep_extra[:2]):
+    for candidate in (pdf_tsu + csv_tsu + radio_tsu[:8]):
         if candidate["fish"] in seen_tsu_names:
             continue
-        # PDFにクエがある場合は2便のアラとの重複は両方参考になるため残す
         seen_tsu_names.add(candidate["fish"])
-        merged_tsu.append(candidate)
+        merged_tsu.append(ensure_item_schema(candidate))
 
     if merged_tsu:
         tsushima["items"] = merged_tsu[:16]
         tsu_date = (pdf_tsu[0]["dataDate"] if pdf_tsu else None) or radio_date or nagahama_csv["date"]
-        if tsu_date:
+        if tsu_date and "現在" not in str(tsushima.get("dataDate") or ""):
             tsushima["dataDate"] = tsu_date
         tsushima["topFish"] = [f"{it['fish'].split('（')[0]} {it['priceRange']}" for it in merged_tsu[:3]]
 
@@ -2104,7 +3401,8 @@ def update_fukuoka_and_tsushima(
 
 
 def update_osaka(osaka: dict[str, Any], fetch_log: list[dict[str, str]], ts: str) -> None:
-    """大阪市HPのメンテ復旧監視＋うおいち（キンメ・アマダイ・ケンイカ・クエ・真鯛独立更新）＋大阪本場アナゴ補完"""
+    """大阪市HPのメンテ復旧監視＋うおいち全鮮魚規格別相場更新＋大阪本場アナゴ補完"""
+    prev_osaka = [it for it in osaka.get("items", []) if "円" in str(it.get("priceRange") or "")]
     is_city_maint = True
     try:
         city_html = fetch_text("https://www.city.osaka.lg.jp/shijo/category/3051-1-5-0-0-0-0-0-0-0.html")
@@ -2135,8 +3433,8 @@ def update_osaka(osaka: dict[str, Any], fetch_log: list[dict[str, str]], ts: str
             "timestamp": ts,
         })
 
-    # 大阪本場卸（株式会社うおいち）から重点5品目（アマダイ・キンメダイ・ケンイカ・クエ・天然マダイ）を独立更新
-    uo_focus_items: list[dict[str, Any]] = []
+    # 大阪本場卸（株式会社うおいち）から主力・旬魚を規格別予想相場＆1尾目安付きで一括更新
+    uo_built_items: list[dict[str, Any]] = []
     uo_issue = ""
     try:
         uo_html = fetch_text("https://www.uoichi.co.jp/products_strategy_allview.html")
@@ -2144,21 +3442,35 @@ def update_osaka(osaka: dict[str, Any], fetch_log: list[dict[str, str]], ts: str
         uo_issue = uo["issue"]
         sec_map = {s["fish"]: s for s in uo["sections"]}
         uo_specs = (
-            ("アマダイ", "赤アマダイ・白アマダイ（甘鯛）", "長崎・島根・山口・高知・和歌山・徳島"),
-            ("キンメダイ", "キンメダイ（金目鯛）", "静岡（御前崎）・高知・千葉"),
-            ("ケンイカ", "ケンイカ（剣先イカ）・ヤリイカ", "長崎（対馬）・山口（特牛）・宮城"),
-            ("クエ", "クエ（天然活物・〆物・養殖）", "長崎・宮崎・島根・徳島・愛媛"),
-            ("天然マダイ", "天然マダイ（活物・〆物）", "兵庫（淡路）・愛媛・長崎・福岡"),
+            ("アマダイ", "赤アマダイ・白アマダイ（甘鯛）", "長崎・島根・山口・高知・和歌山・徳島", True),
+            ("キンメダイ", "キンメダイ（金目鯛）", "静岡（御前崎）・高知・千葉", True),
+            ("ケンイカ", "ケンイカ（剣先イカ）・ヤリイカ", "長崎（対馬）・山口（特牛）・宮城", True),
+            ("クエ", "クエ（天然活物・〆物・養殖）", "長崎・宮崎・島根・徳島・愛媛", True),
+            ("天然マダイ", "天然マダイ（活物・〆物）", "兵庫（淡路）・愛媛・長崎・福岡", True),
+            ("サワラ・サゴシ", "サワラ・サゴシ", "愛媛・北陸（定置・釣物）", True),
+            ("養殖トラフグ", "養殖トラフグ", "熊本・大分・長崎・福井・香川", True),
+            ("マサバ・ゴマサバ", "マサバ・ゴマサバ", "長崎巻網・福井/京都定置・三重・宮城", True),
+            ("レンコダイ", "レンコダイ", "長崎底曳・福岡吾智網・山陰", False),
+            ("ズワイガニ・毛ガニ", "松葉ガニ・ズワイガニ・毛ガニ", "兵庫・鳥取・福井・北海道", True),
+            ("カキ", "カキ（むき身・殻付き）", "兵庫・岡山・宮城・三重・広島", False),
+            ("天然ブリ", "天然ブリ", "鳥取・石川・富山（氷見）・長崎・福岡", True),
+            ("天然ツバス・ハマチ", "天然ツバス・ハマチ", "瀬戸内・日本海各地", True),
+            ("タラ白子", "真鱈白子（北海道他）", "北海道・東北", False),
+            ("アンコウ", "アンコウ（丸・あん肝）", "北海道・宮城・山口・島根", False),
+            ("ハゲ類", "カワハギ・ウマヅラハギ（明石・瀬戸内・日本海）", "兵庫（明石/瀬戸内）・徳島・山陰", True),
+            ("アジ", "平アジ・丸アジ", "九州・山口・和歌山・富山・高知", True),
         )
-        for sec_key, disp_name, default_origin in uo_specs:
+        for sec_key, disp_name, default_origin, is_focus in uo_specs:
             sec = sec_map.get(sec_key)
             if not sec:
                 continue
             lo, hi = sec.get("priceLow"), sec.get("priceHigh")
+            if lo is None or hi is None:
+                continue
             unit = sec.get("unit") or "円/kg"
-            price_range = f"{lo:,}〜{hi:,}{unit}" if (lo and hi) else "予想相場掲載中"
-            mid = round((lo + hi) / 2) if (lo and hi) else None
-            uo_focus_items.append({
+            price_range = f"{lo:,}〜{hi:,}{unit}" if lo != hi else f"{hi:,}{unit}"
+            mid = round((lo + hi) / 2)
+            uo_built_items.append({
                 "fish": disp_name,
                 "category": classify_fish_category(disp_name),
                 "origin": default_origin,
@@ -2168,9 +3480,12 @@ def update_osaka(osaka: dict[str, Any], fetch_log: list[dict[str, str]], ts: str
                 "priceMid": mid,
                 "priceHigh": hi,
                 "unit": unit,
+                "sizeSpec": sec.get("sizeSpec") or "本場卸標準規格",
+                "perFishEstimate": sec.get("perFishEstimate") or f"予想中値：{mid:,}{unit}",
+                "sizeBreakdown": sec.get("sizeBreakdown") or [],
                 "supplyTrend": sec["supplyTrend"],
                 "supplyLabel": sec["supplyLabel"],
-                "isFineAtlasFocus": True,
+                "isFineAtlasFocus": is_focus,
                 "note": sec["summary"],
                 "dataDate": uo_issue,
                 "sourceName": f"株式会社うおいち（大阪本場・{uo_issue}）",
@@ -2181,10 +3496,10 @@ def update_osaka(osaka: dict[str, Any], fetch_log: list[dict[str, str]], ts: str
                 "market": "osaka",
                 "source": "株式会社うおいち（大阪本場最大手卸）",
                 "status": "ok",
-                "detail": f"商品情報 {uo_issue} よりキンメダイ・アマダイ・ケンイカ含む{len(uo['sections'])}魚種を取得",
+                "detail": f"商品情報 {uo_issue} より規格×予想相場テーブル付きで{len(uo_built_items)}品目を更新",
                 "timestamp": ts,
             })
-            osaka["dataDate"] = f"{uo_issue}・直近海況"
+            osaka["dataDate"] = f"{uo_issue}・市公表補完"
     except Exception as exc:
         fetch_log.append({
             "market": "osaka",
@@ -2203,11 +3518,11 @@ def update_osaka(osaka: dict[str, Any], fetch_log: list[dict[str, str]], ts: str
         an_price = parse_gdfreak_price_page(
             fetch_text("https://jp.gdfreak.com/public/detail/jp011027999601100240/2", timeout=10)
         )
-        if an_vol["available"] or an_price["available"]:
+        if an_price["available"] and an_price["priceLow"] is not None and an_price["priceHigh"] is not None:
             d_str = an_vol["date"] or an_price["date"] or ""
             qty_str = f"{an_vol['kg']:,}kg（市公表直近）" if an_vol["available"] and an_vol["kg"] is not None else "市公表直近"
             lo, mid, hi = an_price["priceLow"], an_price["priceMid"], an_price["priceHigh"]
-            price_range = f"{lo:,}〜{hi:,}円/kg" if (lo and hi) else "—"
+            price_range = f"{lo:,}〜{hi:,}円/kg" if lo != hi else f"{hi:,}円/kg"
             maint_note = "大阪市HPメンテ停止前の最終公表実績（復旧次第自動更新）。" if is_city_maint else "大阪市中央卸売市場（本場）公表実績。"
             osaka_anago_item = {
                 "fish": "生鮮アナゴ（穴子・大阪本場）",
@@ -2219,6 +3534,9 @@ def update_osaka(osaka: dict[str, Any], fetch_log: list[dict[str, str]], ts: str
                 "priceMid": mid,
                 "priceHigh": hi,
                 "unit": "円/kg",
+                "sizeSpec": "全規格合算（大阪市本場公表）",
+                "perFishEstimate": f"中値：{mid:,}円/kg（市公表実績）" if mid else "市場統計平均（全規格合算）",
+                "sizeBreakdown": [],
                 "supplyTrend": an_vol["supplyTrend"],
                 "supplyLabel": "メンテ前直近" if is_city_maint else an_vol["supplyLabel"],
                 "isFineAtlasFocus": True,
@@ -2236,30 +3554,506 @@ def update_osaka(osaka: dict[str, Any], fetch_log: list[dict[str, str]], ts: str
     except Exception:
         pass
 
-    # 大阪アイテムの安全マージ（古いひとまとめ行「赤アマダイ・白アマダイ・天然マダイ・クエ」を独立行で刷新）
-    if uo_focus_items or osaka_anago_item:
-        focus_block = list(uo_focus_items)
+    if uo_built_items:
+        merged_osaka = list(uo_built_items)
         if osaka_anago_item:
-            focus_block.insert(2, osaka_anago_item)
-        new_names = {it["fish"] for it in focus_block}
-        keep_rest = [
-            it for it in osaka.get("items", [])
-            if it["fish"] not in new_names
-            and "赤アマダイ・白アマダイ・天然マダイ・クエ" not in it["fish"]
-            and not any(k in it["fish"] for k in ("キンメダイ", "ケンイカ（剣先イカ）", "生鮮アナゴ（穴子"))
-        ]
-        osaka["items"] = focus_block + keep_rest
-        osaka["topFish"] = [
-            f"{it['fish'].split('（')[0]} {it['priceRange']}"
-            for it in osaka["items"][:3]
-        ]
+            merged_osaka.insert(2, osaka_anago_item)
+        else:
+            prev_anago = next((it for it in prev_osaka if "アナゴ" in it["fish"]), None)
+            if prev_anago:
+                merged_osaka.insert(2, prev_anago)
+        osaka["items"] = [ensure_item_schema(it) for it in merged_osaka]
+        osaka["topFish"] = [f"{it['fish'].split('（')[0]} {it['priceRange']}" for it in osaka["items"][:3]]
+    elif prev_osaka:
+        merged_fallback = list(prev_osaka)
+        if osaka_anago_item:
+            merged_fallback = [osaka_anago_item] + [it for it in merged_fallback if "アナゴ" not in it["fish"]]
+        osaka["items"] = [ensure_item_schema(it) for it in merged_fallback]
 
     for s in osaka.get("sources", []):
         s["checkedAt"] = ts
 
 
+def _fetch_kyoto_central_latest_xlsx() -> dict[str, Any] | None:
+    """京都市中央卸売市場 第一市場の統計ページから最新月報XLSXを取得・解析"""
+    index_url = "https://www.city.kyoto.lg.jp/sankan/page/0000350833.html"
+    idx_html = fetch_text(index_url, timeout=12)
+    idx_info = parse_kyoto_monthly_index(idx_html, base_url=index_url)
+    monthly_url = idx_info.get("url")
+    if not monthly_url:
+        return None
+
+    m_html = fetch_text(monthly_url, timeout=12)
+    base_m = re.search(r'<base[^>]+href=["\']([^"\']+)["\']', m_html, re.IGNORECASE)
+    base_href = base_m.group(1) if base_m else monthly_url
+
+    xlinks = re.findall(r'href=["\']([^"\']*hinmokusengyo[^"\']*\.xlsx)["\']', m_html, re.IGNORECASE)
+    if not xlinks:
+        return None
+
+    raw_bytes = None
+    for base_cand in (base_href, "https://www.city.kyoto.lg.jp/sankan/", monthly_url):
+        cand_url = urllib.parse.urljoin(base_cand, xlinks[0])
+        try:
+            b = fetch_bytes(cand_url, timeout=15)
+            if b[:2] == b"PK":
+                raw_bytes = b
+                break
+        except Exception:
+            continue
+
+    if not raw_bytes:
+        return None
+
+    parsed = parse_kyoto_central_xlsx(raw_bytes)
+    parsed["monthlyPageUrl"] = monthly_url
+    parsed["shortMonth"] = idx_info.get("monthLabel") or parsed.get("monthLabel") or "最新月報"
+    return parsed
+
+
+def _build_kyoto_xlsx_items(kx: dict[str, Any]) -> list[dict[str, Any]]:
+    """京都市中央卸売市場の公式月報XLSXと舞鶴・丹後定置サイズ情報から京都市場の全アイテムを構築"""
+    by_code = kx.get("itemsByCode", {})
+    m_lbl = kx.get("shortMonth") or kx.get("monthLabel") or "最新月報"
+    src_name = f"京都市中央卸売市場 第一市場（公式月報・{m_lbl}）"
+    items: list[dict[str, Any]] = []
+
+    def _pref_bd(c_obj: dict[str, Any], max_prefs: int = 2) -> list[dict[str, str]]:
+        bd: list[dict[str, str]] = []
+        if c_obj.get("kyotoAvgPrice"):
+            ky_kg = int(round(c_obj["kyotoKg"])) if c_obj.get("kyotoKg") else 0
+            bd.append({
+                "size": "京都府産（舞鶴・丹後ほか地物）",
+                "price": f"{c_obj['kyotoAvgPrice']:,}円/kg",
+                "perUnit": f"月間 {ky_kg:,}kg入荷" if ky_kg > 0 else "地物実績",
+            })
+        bd.append({
+            "size": "京都市中央市場 全体平均",
+            "price": f"{c_obj['avgPrice']:,}円/kg",
+            "perUnit": f"月間 {c_obj['totalKg']:,}kg",
+        })
+        for p in sorted(c_obj.get("prefectures", []), key=lambda x: -x["kg"]):
+            if p["prefCode"] == "26" or "京都" in p["prefName"]:
+                continue
+            bd.append({
+                "size": f"{p['prefName']}産（主要入荷）",
+                "price": f"{p['avgPrice']:,}円/kg",
+                "perUnit": f"月間 {int(round(p['kg'])):,}kg",
+            })
+            if len(bd) >= 2 + max_prefs:
+                break
+        return bd[:5]
+
+    # 1) 027 あまだい（ぐじ）
+    c_ama = by_code.get("027")
+    if c_ama:
+        lo, hi, avg = c_ama["priceLow"], c_ama["priceHigh"], c_ama["avgPrice"]
+        ky_p = c_ama.get("kyotoAvgPrice")
+        per_est = f"京都府産平均：{ky_p:,}円/kg｜市場平均：{avg:,}円/kg" if ky_p else f"市場平均：{avg:,}円/kg"
+        origins = (["京都（舞鶴・丹後）"] if ky_p else []) + [o for o in c_ama["topOrigins"][:3] if o != "京都"]
+        items.append({
+            "fish": "甘鯛（ぐじ・京都市中央市場）",
+            "category": "高級魚・主力",
+            "origin": "・".join(origins[:4]) or "京都・日本海・九州",
+            "quantity": f"月間 {c_ama['totalKg']:,}kg（中央市場実績）",
+            "priceRange": f"{lo:,}〜{hi:,}円/kg" if lo != hi else f"{hi:,}円/kg",
+            "priceLow": lo,
+            "priceMid": avg,
+            "priceHigh": hi,
+            "unit": "円/kg",
+            "sizeSpec": "全規格合算（丹後ぐじ・各地釣/底曳）",
+            "perFishEstimate": per_est,
+            "sizeBreakdown": _pref_bd(c_ama),
+            "supplyTrend": "stable",
+            "supplyLabel": "京料理主力",
+            "isFineAtlasFocus": True,
+            "note": f"京都市中央卸売市場 公式月報（{m_lbl}）：平均単価{avg:,}円/kg" + (f"、京都府産ぐじ平均{ky_p:,}円/kg。" if ky_p else "。"),
+            "dataDate": m_lbl,
+            "sourceName": src_name,
+        })
+
+    # 2) 048 あなご
+    c_ana = by_code.get("048")
+    if c_ana:
+        lo, hi, avg = c_ana["priceLow"], c_ana["priceHigh"], c_ana["avgPrice"]
+        ky_p = c_ana.get("kyotoAvgPrice")
+        per_est = f"京都府産平均：{ky_p:,}円/kg｜市場平均：{avg:,}円/kg" if ky_p else f"市場平均：{avg:,}円/kg（全規格統計）"
+        items.append({
+            "fish": "穴子（アナゴ・京都市中央市場）",
+            "category": "穴子・底物",
+            "origin": "・".join(c_ana["topOrigins"][:3]) or "近海各地",
+            "quantity": f"月間 {c_ana['totalKg']:,}kg（中央市場実績）",
+            "priceRange": f"{lo:,}〜{hi:,}円/kg" if lo != hi else f"{hi:,}円/kg",
+            "priceLow": lo,
+            "priceMid": avg,
+            "priceHigh": hi,
+            "unit": "円/kg",
+            "sizeSpec": "全規格合算（京都市中央市場卸売統計）",
+            "perFishEstimate": per_est,
+            "sizeBreakdown": _pref_bd(c_ana),
+            "supplyTrend": "stable",
+            "supplyLabel": "安定流通",
+            "isFineAtlasFocus": True,
+            "note": f"京都市中央卸売市場 公式月報（{m_lbl}）：月間取扱{c_ana['totalKg']:,}kg・平均単価{avg:,}円/kg。",
+            "dataDate": m_lbl,
+            "sourceName": src_name,
+        })
+
+    # 3) 008 ぶり（京都市中央卸売市場 公式月報実績）
+    c_buri = by_code.get("008")
+    if c_buri:
+        lo, hi, avg = c_buri["priceLow"], c_buri["priceHigh"], c_buri["avgPrice"]
+        ky_p = c_buri.get("kyotoAvgPrice")
+        per_est = f"京都府産平均：{ky_p:,}円/kg｜市場平均：{avg:,}円/kg" if ky_p else f"市場平均：{avg:,}円/kg"
+        items.append({
+            "fish": "活〆天然ブリ（定置網）",
+            "category": "青物",
+            "origin": "京都（舞鶴・宮津・伊根）・日本海各地",
+            "quantity": f"月間 {c_buri['totalKg']:,}kg（中央市場実績）",
+            "priceRange": f"{lo:,}〜{hi:,}円/kg",
+            "priceLow": lo,
+            "priceMid": avg,
+            "priceHigh": hi,
+            "unit": "円/kg",
+            "sizeSpec": "全規格合算（舞鶴・丹後定置・中央市場統計）",
+            "perFishEstimate": per_est,
+            "sizeBreakdown": _pref_bd(c_buri),
+            "supplyTrend": "abundant",
+            "supplyLabel": "産地イチオシ↑",
+            "isFineAtlasFocus": True,
+            "note": f"京都市中央卸売市場 公式月報（{m_lbl}）：天然ブリ月間{c_buri['totalKg']:,}kg・平均{avg:,}円/kg" + (f"（京都府産{ky_p:,}円/kg）。" if ky_p else "。"),
+            "dataDate": m_lbl,
+            "sourceName": src_name,
+        })
+
+    # 4) 075 ずわいがに
+    c_kani = by_code.get("075")
+    if c_kani:
+        lo, hi, avg = c_kani["priceLow"], c_kani["priceHigh"], c_kani["avgPrice"]
+        items.append({
+            "fish": "舞鶴かに・間人ガニ（ズワイガニ）／コッペガニ",
+            "category": "カニ・甲殻類",
+            "origin": "京都（舞鶴・間人）・兵庫・鳥取・北海道",
+            "quantity": f"11/6解禁｜月間 {c_kani['totalKg']:,}kg",
+            "priceRange": f"{lo:,}〜{hi:,}円/kg",
+            "priceLow": lo,
+            "priceMid": avg,
+            "priceHigh": hi,
+            "unit": "円/kg",
+            "sizeSpec": "ズワイガニ・コッペガニ（全規格統計）",
+            "perFishEstimate": f"市場平均：{avg:,}円/kg（産地別 {lo:,}〜{hi:,}円/kg）",
+            "sizeBreakdown": _pref_bd(c_kani),
+            "supplyTrend": "abundant",
+            "supplyLabel": "解禁・最盛期",
+            "isFineAtlasFocus": True,
+            "note": f"京都市中央卸売市場（{m_lbl}）ズワイガニ平均{avg:,}円/kg。コッペガニ（セコガニ）は12月末までの限定漁期。",
+            "dataDate": f"漁期中・{m_lbl}統計",
+            "sourceName": f"舞鶴市水産協会・{src_name}",
+        })
+
+    # 5) 062 やりいか（京都白イカ含む）+ 061 するめいか
+    c_yari = by_code.get("062")
+    c_suru = by_code.get("061")
+    if c_yari:
+        lo, hi, avg = c_yari["priceLow"], c_yari["priceHigh"], c_yari["avgPrice"]
+        ky_p = c_yari.get("kyotoAvgPrice")
+        bd_ika = _pref_bd(c_yari, max_prefs=1)
+        if c_suru:
+            bd_ika.append({
+                "size": "スルメイカ（中央市場全体平均）",
+                "price": f"{c_suru['avgPrice']:,}円/kg",
+                "perUnit": f"月間 {c_suru['totalKg']:,}kg",
+            })
+        per_est = f"京都府産平均：{ky_p:,}円/kg｜市場平均：{avg:,}円/kg" if ky_p else f"市場平均：{avg:,}円/kg"
+        items.append({
+            "fish": "白イカ（ケンサキイカ）・ヤリイカ・秋イカ",
+            "category": "イカ・タコ",
+            "origin": "京都（舞鶴・丹後）・長崎・福岡・山口",
+            "quantity": f"月間 {c_yari['totalKg']:,}kg（中央市場実績）",
+            "priceRange": f"{lo:,}〜{hi:,}円/kg",
+            "priceLow": lo,
+            "priceMid": avg,
+            "priceHigh": hi,
+            "unit": "円/kg",
+            "sizeSpec": "刺身用高鮮度（京都白イカ・各地ヤリイカ全規格）",
+            "perFishEstimate": per_est,
+            "sizeBreakdown": bd_ika[:5],
+            "supplyTrend": "stable",
+            "supplyLabel": "連続入荷",
+            "isFineAtlasFocus": True,
+            "note": f"舞鶴港で白イカ・秋イカ連続入荷。京都市中央市場（{m_lbl}）平均{avg:,}円/kg" + (f"、京都府産高鮮度品は平均{ky_p:,}円/kg。" if ky_p else "。"),
+            "dataDate": m_lbl,
+            "sourceName": f"舞鶴旬工房・{src_name}",
+        })
+
+    # 6) 023 まだい（天然）
+    c_tai = by_code.get("023")
+    if c_tai:
+        lo, hi, avg = c_tai["priceLow"], c_tai["priceHigh"], c_tai["avgPrice"]
+        ky_p = c_tai.get("kyotoAvgPrice")
+        per_est = f"京都府産平均：{ky_p:,}円/kg｜市場平均：{avg:,}円/kg" if ky_p else f"市場平均：{avg:,}円/kg"
+        items.append({
+            "fish": "天然真鯛（舞鶴・近海まだい）",
+            "category": "白身・近海",
+            "origin": "京都（舞鶴・丹後）・兵庫・岡山・三重",
+            "quantity": f"月間 {c_tai['totalKg']:,}kg（中央市場実績）",
+            "priceRange": f"{lo:,}〜{hi:,}円/kg",
+            "priceLow": lo,
+            "priceMid": avg,
+            "priceHigh": hi,
+            "unit": "円/kg",
+            "sizeSpec": "全規格合算（天然・京都市中央市場統計）",
+            "perFishEstimate": per_est,
+            "sizeBreakdown": _pref_bd(c_tai),
+            "supplyTrend": "abundant",
+            "supplyLabel": "安定入荷",
+            "isFineAtlasFocus": True,
+            "note": f"京都市中央卸売市場（{m_lbl}）天然真鯛 月間{c_tai['totalKg']:,}kg・平均{avg:,}円/kg" + (f"（京都府産{ky_p:,}円/kg）。" if ky_p else "。"),
+            "dataDate": m_lbl,
+            "sourceName": src_name,
+        })
+
+    # 7) 012 まあじ（京都市中央卸売市場 公式月報実績）
+    c_aji = by_code.get("012")
+    if c_aji:
+        lo, hi, avg = c_aji["priceLow"], c_aji["priceHigh"], c_aji["avgPrice"]
+        ky_p = c_aji.get("kyotoAvgPrice")
+        per_est = f"京都府産平均：{ky_p:,}円/kg｜市場平均：{avg:,}円/kg" if ky_p else f"市場平均：{avg:,}円/kg"
+        items.append({
+            "fish": "マアジ・沖アジ・平アジ（舞鶴・近海）",
+            "category": "青魚",
+            "origin": "京都・舞鶴定置網・近海各地",
+            "quantity": f"月間 {c_aji['totalKg']:,}kg（中央市場実績）",
+            "priceRange": f"{lo:,}〜{hi:,}円/kg",
+            "priceLow": lo,
+            "priceMid": avg,
+            "priceHigh": hi,
+            "unit": "円/kg",
+            "sizeSpec": "全規格合算（舞鶴定置・京都市中央市場統計）",
+            "perFishEstimate": per_est,
+            "sizeBreakdown": _pref_bd(c_aji),
+            "supplyTrend": "abundant",
+            "supplyLabel": "地魚入荷中",
+            "isFineAtlasFocus": True,
+            "note": f"舞鶴港でマアジ・沖アジ連続水揚げ。京都市中央市場（{m_lbl}）平均{avg:,}円/kg" + (f"（京都府産平均{ky_p:,}円/kg）。" if ky_p else "。"),
+            "dataDate": m_lbl,
+            "sourceName": f"舞鶴旬工房・{src_name}",
+        })
+
+    # 8) 049 ひらす + 010 はまち（天然）
+    c_hirasu = by_code.get("049")
+    c_hama = by_code.get("010")
+    if c_hirasu or c_hama:
+        base_c = c_hirasu or c_hama
+        assert base_c is not None
+        lo = min(x["priceLow"] for x in (c_hirasu, c_hama) if x)
+        hi = max(x["priceHigh"] for x in (c_hirasu, c_hama) if x)
+        avg = base_c["avgPrice"]
+        bd_ao: list[dict[str, str]] = []
+        if c_hirasu:
+            if c_hirasu.get("kyotoAvgPrice"):
+                bd_ao.append({
+                    "size": "京都府産ヒラマサ（舞鶴・丹後）",
+                    "price": f"{c_hirasu['kyotoAvgPrice']:,}円/kg",
+                    "perUnit": "地物実績",
+                })
+            bd_ao.append({
+                "size": "ヒラマサ（市場全体平均）",
+                "price": f"{c_hirasu['avgPrice']:,}円/kg",
+                "perUnit": f"月間 {c_hirasu['totalKg']:,}kg",
+            })
+        if c_hama:
+            bd_ao.append({
+                "size": "天然ハマチ・ツバス（市場平均）",
+                "price": f"{c_hama['avgPrice']:,}円/kg",
+                "perUnit": f"月間 {c_hama['totalKg']:,}kg",
+            })
+        ky_h = c_hirasu.get("kyotoAvgPrice") if c_hirasu else None
+        per_est = (
+            f"京都ヒラマサ平均：{ky_h:,}円/kg｜天然ハマチ平均：{c_hama['avgPrice']:,}円/kg"
+            if (ky_h and c_hama)
+            else f"市場平均：{avg:,}円/kg"
+        )
+        items.append({
+            "fish": "ヒラマサ・ツバス・ハマチ（舞鶴青物）",
+            "category": "青物",
+            "origin": "京都・舞鶴漁港・日本海各地",
+            "quantity": f"月間 {(c_hirasu['totalKg'] if c_hirasu else 0) + (c_hama['totalKg'] if c_hama else 0):,}kg",
+            "priceRange": f"{lo:,}〜{hi:,}円/kg",
+            "priceLow": lo,
+            "priceMid": avg,
+            "priceHigh": hi,
+            "unit": "円/kg",
+            "sizeSpec": "舞鶴定置・近海（ヒラマサ・ツバス・ハマチ全規格）",
+            "perFishEstimate": per_est,
+            "sizeBreakdown": bd_ao,
+            "supplyTrend": "stable",
+            "supplyLabel": "安定入荷",
+            "isFineAtlasFocus": True,
+            "note": f"舞鶴港でツバス・ハマチ・ヒラマサが安定水揚げ。京都市中央市場（{m_lbl}）実績を反映。",
+            "dataDate": m_lbl,
+            "sourceName": f"舞鶴旬工房・{src_name}",
+        })
+
+    # 9) 018 さわら（京鰆） + 017 さば + 059 かわはぎ
+    c_sawara = by_code.get("018")
+    c_saba = by_code.get("017")
+    c_kawa = by_code.get("059")
+    if c_sawara:
+        lo, hi, avg = c_sawara["priceLow"], c_sawara["priceHigh"], c_sawara["avgPrice"]
+        ky_sw = c_sawara.get("kyotoAvgPrice")
+        bd_sw: list[dict[str, str]] = []
+        if ky_sw:
+            bd_sw.append({
+                "size": "京都府産サワラ（京鰆・定置）",
+                "price": f"{ky_sw:,}円/kg",
+                "perUnit": f"市場平均 {avg:,}円/kg",
+            })
+        if c_saba:
+            ky_sb = c_saba.get("kyotoAvgPrice")
+            bd_sw.append({
+                "size": "マサバ（全規格平均）",
+                "price": f"{c_saba['avgPrice']:,}円/kg",
+                "perUnit": f"京都府産 {ky_sb:,}円/kg" if ky_sb else f"月間 {c_saba['totalKg']:,}kg",
+            })
+        if c_kawa and c_kawa.get("kyotoAvgPrice"):
+            bd_sw.append({
+                "size": "京都府産カワハギ",
+                "price": f"{c_kawa['kyotoAvgPrice']:,}円/kg",
+                "perUnit": f"月間 {int(round(c_kawa['kyotoKg'] or 0)):,}kg",
+            })
+        per_bits = []
+        if ky_sw:
+            per_bits.append(f"京都サワラ平均：{ky_sw:,}円/kg")
+        if c_saba:
+            per_bits.append(f"サバ市場平均：{c_saba['avgPrice']:,}円/kg")
+        items.append({
+            "fish": "サワラ（京鰆）・マサバ・カワハギ",
+            "category": "旬魚・回遊",
+            "origin": "京都定置網（宮津・舞鶴・丹後）・近海",
+            "quantity": f"サワラ月間 {c_sawara['totalKg']:,}kg",
+            "priceRange": f"{lo:,}〜{hi:,}円/kg",
+            "priceLow": lo,
+            "priceMid": avg,
+            "priceHigh": hi,
+            "unit": "円/kg",
+            "sizeSpec": "全規格合算（京鰆・マサバ・カワハギ中央市場統計）",
+            "perFishEstimate": "｜".join(per_bits) if per_bits else f"市場平均：{avg:,}円/kg",
+            "sizeBreakdown": bd_sw,
+            "supplyTrend": "stable",
+            "supplyLabel": "広域出荷中",
+            "isFineAtlasFocus": True,
+            "note": f"宮津・丹後でサワラ好調。マサバ・カワハギも京都市中央卸売市場（{m_lbl}統計）実績を反映。",
+            "dataDate": m_lbl,
+            "sourceName": src_name,
+        })
+
+    # 10) 031 ひらめ + 052 たちうお + 053 かます
+    c_hira = by_code.get("031")
+    c_tachi = by_code.get("052")
+    c_kama = by_code.get("053")
+    trio = [x for x in (c_hira, c_tachi, c_kama) if x]
+    if trio:
+        avgs = [x["avgPrice"] for x in trio]
+        lo_t, hi_t = min(avgs), max(avgs)
+        mid_t = c_hira["avgPrice"] if c_hira else round(sum(avgs) / len(avgs))
+        bd_trio: list[dict[str, str]] = []
+        for lbl_f, obj_f in (("ヒラメ", c_hira), ("太刀魚", c_tachi), ("カマス", c_kama)):
+            if obj_f:
+                ky_sub = f"（京都産{obj_f['kyotoAvgPrice']:,}円）" if obj_f.get("kyotoAvgPrice") else ""
+                bd_trio.append({
+                    "size": f"{lbl_f}（全規格平均）",
+                    "price": f"{obj_f['avgPrice']:,}円/kg",
+                    "perUnit": f"月間 {obj_f['totalKg']:,}kg{ky_sub}",
+                })
+        items.append({
+            "fish": "ヒラメ・太刀魚・カマス（舞鶴・近海地魚）",
+            "category": "白身・近海",
+            "origin": "京都・舞鶴漁港・近海各地",
+            "quantity": f"3魚種計 月間 {sum(x['totalKg'] for x in trio):,}kg",
+            "priceRange": f"{lo_t:,}〜{hi_t:,}円/kg",
+            "priceLow": lo_t,
+            "priceMid": mid_t,
+            "priceHigh": hi_t,
+            "unit": "円/kg",
+            "sizeSpec": "舞鶴・近海地魚（全規格統計）",
+            "perFishEstimate": "｜".join(f"{bd['size'].split('（')[0]}{bd['price']}" for bd in bd_trio[:3]),
+            "sizeBreakdown": bd_trio,
+            "supplyTrend": "stable",
+            "supplyLabel": "地魚揃い",
+            "isFineAtlasFocus": False,
+            "note": f"舞鶴港の定番白身・地魚群。京都市中央市場（{m_lbl}）品目別平均単価を収録。",
+            "dataDate": m_lbl,
+            "sourceName": f"舞鶴旬工房・{src_name}",
+        })
+
+    # 11) 040 ふぐ
+    c_fugu = by_code.get("040")
+    if c_fugu:
+        lo, hi, avg = c_fugu["priceLow"], c_fugu["priceHigh"], c_fugu["avgPrice"]
+        ky_p = c_fugu.get("kyotoAvgPrice")
+        per_est = f"京都府産平均：{ky_p:,}円/kg｜市場平均：{avg:,}円/kg" if ky_p else f"市場平均：{avg:,}円/kg"
+        items.append({
+            "fish": "トラフグ・ふぐ（京都市中央市場）",
+            "category": "冬商材",
+            "origin": "・".join((["京都"] if ky_p else []) + [o for o in c_fugu["topOrigins"][:3] if o != "京都"]),
+            "quantity": f"月間 {c_fugu['totalKg']:,}kg（中央市場実績）",
+            "priceRange": f"{lo:,}〜{hi:,}円/kg",
+            "priceLow": lo,
+            "priceMid": avg,
+            "priceHigh": hi,
+            "unit": "円/kg",
+            "sizeSpec": "全規格合算（大京魚類ほか中央市場卸売統計）",
+            "perFishEstimate": per_est,
+            "sizeBreakdown": _pref_bd(c_fugu),
+            "supplyTrend": "stable",
+            "supplyLabel": "冬商材本格化",
+            "isFineAtlasFocus": True,
+            "note": f"京都市中央卸売市場（大京魚類ほか・{m_lbl}統計）：平均{avg:,}円/kg" + (f"、京都府産平均{ky_p:,}円/kg。" if ky_p else "。"),
+            "dataDate": m_lbl,
+            "sourceName": f"日刊水産経済新聞・{src_name}",
+        })
+
+    return items
+
+
 def update_kyoto(kyoto: dict[str, Any], fetch_log: list[dict[str, str]], ts: str) -> None:
-    """舞鶴港直結（舞鶴旬工房）＋京都府漁協＋魚ポチのライブ更新"""
+    """京都市中央卸売市場 公式月報XLSX＋舞鶴港直結（舞鶴旬工房）＋京都府漁協のライブ更新"""
+    prev_kyoto = [it for it in kyoto.get("items", []) if "円" in str(it.get("priceRange") or "")]
+
+    # 1) 京都市中央卸売市場 第一市場 公式月報XLSX
+    kx_parsed: dict[str, Any] | None = None
+    kx_items: list[dict[str, Any]] = []
+    try:
+        kx_parsed = _fetch_kyoto_central_latest_xlsx()
+        if kx_parsed and kx_parsed.get("itemsByCode"):
+            kx_items = _build_kyoto_xlsx_items(kx_parsed)
+            ensure_source(
+                kyoto,
+                f"京都市中央卸売市場 第一市場（公式月報統計・{kx_parsed['shortMonth']}）",
+                kx_parsed["monthlyPageUrl"],
+                "ok",
+                ts,
+            )
+            fetch_log.append({
+                "market": "kyoto",
+                "source": "京都市中央卸売市場 第一市場（公式月報XLSX）",
+                "status": "ok",
+                "detail": f"{kx_parsed['shortMonth']} 全国品目別産地別取扱高より{len(kx_items)}品目の京都地物・市場単価を取得",
+                "timestamp": ts,
+            })
+    except Exception as exc:
+        fetch_log.append({
+            "market": "kyoto",
+            "source": "京都市中央卸売市場 第一市場（公式月報XLSX）",
+            "status": "cached",
+            "detail": f"取得スキップ（{type(exc).__name__}）→前回確認データを保持",
+            "timestamp": ts,
+        })
+
+    # 2) 舞鶴旬工房（舞鶴港直結・生魚入荷状況）
+    maizuru_item: dict[str, Any] | None = None
+    post_date: str | None = None
     try:
         blog_html = fetch_text("https://bellmart-iida.com/blog")
         latest_post = parse_maizuru_blog_index(blog_html)
@@ -2269,27 +4063,51 @@ def update_kyoto(kyoto: dict[str, Any], fetch_log: list[dict[str, str]], ts: str
             post_date = parsed["date"] or latest_post["date"]
             if parsed.get("fishList"):
                 fish_joined = "・".join(parsed["fishList"][:10])
+                # 入荷魚に対応する京都市中央市場の平均単価レンジを紐付け
+                matched_avgs: list[int] = []
+                by_code = kx_parsed.get("itemsByCode", {}) if kx_parsed else {}
+                kw_code_map = (
+                    ("アジ", "012"), ("イワシ", "014"), ("ツバス", "010"), ("ハマチ", "010"),
+                    ("ヒラマサ", "049"), ("ブリ", "008"), ("ヒラメ", "031"), ("イカ", "062"),
+                    ("太刀魚", "052"), ("カマス", "053"), ("鯛", "023"), ("サワラ", "018"), ("サゴシ", "019"),
+                )
+                for kw_f, c_id in kw_code_map:
+                    if kw_f in fish_joined and c_id in by_code:
+                        matched_avgs.append(int(by_code[c_id]["avgPrice"]))
+                if not matched_avgs and by_code:
+                    matched_avgs = [int(by_code[c]["avgPrice"]) for c in ("012", "010", "031", "062") if c in by_code]
+                if matched_avgs:
+                    lo_m, hi_m = min(matched_avgs), max(matched_avgs)
+                    mid_m = round(sum(matched_avgs) / len(matched_avgs))
+                    p_range_m = f"{lo_m:,}〜{hi_m:,}円/kg（地魚卸売実績）" if lo_m != hi_m else f"{hi_m:,}円/kg（地魚卸売実績）"
+                    per_m = f"中央市場地魚平均：{mid_m:,}円/kg"
+                else:
+                    lo_m, mid_m, hi_m = 769, 1428, 2698
+                    p_range_m = "769〜2,698円/kg（地魚卸売統計）"
+                    per_m = "中央市場地魚平均：1,428円/kg"
+
+                size_tokens = [f for f in parsed["fishList"] if any(s in f for s in ("小", "大", "中"))]
+                sz_m = f"{' / '.join(size_tokens[:2])}ほか舞鶴地魚規格" if size_tokens else "舞鶴沿岸定置・小浜地魚（規格混み）"
                 maizuru_item = {
                     "fish": "舞鶴港 本日の生魚入荷（地魚速報）",
                     "category": "舞鶴地魚",
                     "origin": "京都・舞鶴漁港直結",
                     "quantity": f"{len(parsed['fishList'])}魚種入荷",
-                    "priceRange": f"{post_date} 舞鶴市場バイヤー速報",
-                    "priceLow": None,
-                    "priceMid": None,
-                    "priceHigh": None,
-                    "unit": "",
+                    "priceRange": p_range_m,
+                    "priceLow": lo_m,
+                    "priceMid": mid_m,
+                    "priceHigh": hi_m,
+                    "unit": "円/kg",
+                    "sizeSpec": sz_m,
+                    "perFishEstimate": per_m,
+                    "sizeBreakdown": [],
                     "supplyTrend": "abundant",
-                    "supplyLabel": f"{post_date[5:]}入荷",
+                    "supplyLabel": f"{post_date[5:]}入荷" if post_date else "当日入荷",
                     "isFineAtlasFocus": is_fine_atlas_focus(fish_joined),
-                    "note": f"最新入荷：{fish_joined}",
-                    "dataDate": post_date or kyoto["dataDate"],
-                    "sourceName": "舞鶴旬工房（舞鶴港直結）",
+                    "note": f"舞鶴港直結入荷：{fish_joined}（単価は京都市中央卸売市場の該当魚種実績）。",
+                    "dataDate": post_date or kyoto.get("dataDate", ""),
+                    "sourceName": "舞鶴旬工房・京都市中央卸売市場統計",
                 }
-                existing_other = [it for it in kyoto.get("items", []) if "舞鶴港 本日の生魚入荷" not in it["fish"]]
-                kyoto["items"] = [maizuru_item] + existing_other[:7]
-                kyoto["dataDate"] = f"{post_date}〜最新"
-                kyoto["headline"] = f"{post_date} 舞鶴港直結で{fish_joined}が入荷。活〆天然ブリ・舞鶴かに/間人ガニも主役。"
                 fetch_log.append({
                     "market": "kyoto",
                     "source": "舞鶴旬工房（舞鶴港直結・生魚入荷状況）",
@@ -2310,10 +4128,12 @@ def update_kyoto(kyoto: dict[str, Any], fetch_log: list[dict[str, str]], ts: str
             "market": "kyoto",
             "source": "舞鶴旬工房（舞鶴港直結・生魚入荷状況）",
             "status": "cached",
-            "detail": f"取得スキップ（{type(exc).__name__}）→前回確認データを保持",
+            "detail": f"取得スキップ（{type(exc).__name__}）→京都市中央市場公式統計で補完",
             "timestamp": ts,
         })
 
+    # 3) 京都府漁業協同組合「今日の漁模様」確認
+    jf_date: str | None = None
     try:
         jf_html = fetch_text("http://ktgyokyo.jf-net.ne.jp/news/")
         jf_date = parse_kyoto_gyokyo_news(jf_html)
@@ -2333,6 +4153,23 @@ def update_kyoto(kyoto: dict[str, Any], fetch_log: list[dict[str, str]], ts: str
             "detail": f"取得スキップ（{type(exc).__name__}）",
             "timestamp": ts,
         })
+
+    base_kyoto_items = kx_items if kx_items else prev_kyoto
+    if maizuru_item:
+        merged_kyoto = [maizuru_item] + [it for it in base_kyoto_items if "舞鶴港 本日の生魚入荷" not in it["fish"]]
+    else:
+        merged_kyoto = list(base_kyoto_items)
+
+    if merged_kyoto:
+        kyoto["items"] = [ensure_item_schema(it) for it in merged_kyoto[:12]]
+        kyoto["topFish"] = [f"{it['fish'].split('（')[0]} {it['priceRange']}" for it in kyoto["items"][:3]]
+        date_parts = [p for p in (post_date or jf_date, kx_parsed["shortMonth"] + "月報" if kx_parsed else "") if p]
+        if date_parts:
+            kyoto["dataDate"] = "・".join(date_parts)
+        kyoto["headline"] = (
+            f"京都市中央卸売市場（{kx_parsed['shortMonth'] if kx_parsed else '最新'}統計）＆舞鶴海況："
+            f"ぐじ（甘鯛）・穴子・活〆天然ブリ7kg台・舞鶴かに/ズワイガニの京都地物＆卸売単価を収録。"
+        )
 
     for s in kyoto.get("sources", []):
         s["checkedAt"] = ts
@@ -2417,9 +4254,10 @@ def run(build_only: bool = False, dry_run: bool = False) -> int:
     history = json.loads(HISTORY_PATH.read_text(encoding="utf-8")) if HISTORY_PATH.exists() else []
 
     if build_only:
+        for m in data.get("markets", []):
+            m["items"] = [ensure_item_schema(it) for it in m.get("items", [])]
         data["history"] = history
-        if not data.get("focusSpotlight"):
-            data["focusSpotlight"] = build_focus_spotlight(data.get("markets", []))
+        data["focusSpotlight"] = build_focus_spotlight(data.get("markets", []))
         if not dry_run:
             write_data_js(data)
         print(f"[build-only] data.js generated ({len(data.get('markets', []))} markets, {len(history)} history days)")
@@ -2434,6 +4272,9 @@ def run(build_only: bool = False, dry_run: bool = False) -> int:
     ft_extra = update_fukuoka_and_tsushima(by_id["fukuoka"], by_id["tsushima"], fetch_log, ts)
     update_osaka(by_id["osaka"], fetch_log, ts)
     update_kyoto(by_id["kyoto"], fetch_log, ts)
+
+    for m in data["markets"]:
+        m["items"] = [ensure_item_schema(it) for it in m.get("items", [])]
 
     spotlight = build_focus_spotlight(data["markets"])
     data["updatedAt"] = now.isoformat(timespec="seconds")

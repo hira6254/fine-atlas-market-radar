@@ -311,6 +311,162 @@ class TestMarketParsers(unittest.TestCase):
         # アマダイ・キンメダイ・レンコダイは真鯛に誤ヒットしないこと
         self.assertEqual(sp["madai"]["marketCount"], 0)
 
+    def test_parse_uoichi_html_table_size_breakdown(self) -> None:
+        html_table = """
+        <h1>株式会社うおいち 商品情報 2026年12月号</h1>
+        <h2>アマダイ</h2><p>鮮魚</p>
+        <p>長崎・島根・高知から入荷。水揚げはやや少なめで推移しています。</p>
+        <p>[12月予想相場]</p>
+        <table class="MsoNormalTable">
+          <tr><td>種 類</td><td>産 地</td><td>漁 法</td><td>規 格</td><td>予想相場（円 / ㎏）</td></tr>
+          <tr><td>赤アマダイ</td><td>秋田・高知他</td><td>釣物</td><td>1kgUP/ 尾</td><td>10,000 ~ 3,000</td></tr>
+          <tr><td>800g/ 尾中心</td><td>7,000 ~ 3,500</td></tr>
+          <tr><td>島根・山口</td><td>釣物</td><td>1.0kgUP/ 尾</td><td>15,000 ~ 6,000</td></tr>
+          <tr><td>800g/ 尾中心</td><td>10,000 ~ 5,000</td></tr>
+          <tr><td>長崎</td><td>釣物</td><td>4.0kg12 ~ 15 入</td><td>12,000 ~ 7,000 円 / ｹｰｽ</td></tr>
+        </table>
+        <h2>サバ</h2><p>鮮魚</p>
+        <p>長崎巻網が安定しています。</p>
+        <table class="MsoNormalTable">
+          <tr><td>種 類</td><td>産 地</td><td>規 格</td><td>予想相場 ( 円 / ｹｰｽ )</td></tr>
+          <tr><td>マサバ</td><td>長崎・京都</td><td>5.0kg 8 入</td><td>6,000 ~ 2,000</td></tr>
+        </table>
+        """
+        uo = fm.parse_uoichi_products(html_table)
+        by_fish = {s["fish"]: s for s in uo["sections"]}
+        ama = by_fish["アマダイ"]
+        self.assertEqual(ama["priceLow"], 3000)
+        self.assertEqual(ama["priceHigh"], 15000)
+        self.assertEqual(ama["unit"], "円/kg")
+        self.assertIn("1kgUP/尾", ama["sizeSpec"])
+        bd_map = {b["size"]: b for b in ama["sizeBreakdown"]}
+        self.assertEqual(bd_map["800g/尾中心"]["price"], "3,500〜10,000円/kg")
+        self.assertEqual(bd_map["800g/尾中心"]["perUnit"], "約2,800〜8,000円/尾")
+        self.assertIn("4.0kg 12〜15入", bd_map)
+        self.assertEqual(bd_map["4.0kg 12〜15入"]["price"], "7,000〜12,000円/ケース")
+
+        saba = by_fish["マサバ・ゴマサバ"]
+        self.assertEqual(saba["unit"], "円/ケース")
+        self.assertEqual(saba["sizeBreakdown"][0]["perUnit"], "約250〜750円/尾")
+        self.assertIn("約250〜750円", saba["perFishEstimate"])
+
+    def test_parse_dancyu_nodoguro_category(self) -> None:
+        sample = """
+        <div>のどぐろ（11）</div>
+        <div>そのまま 「のど黒 鮮魚（大）」 日本海山陰西部産 1尾 原魚で400g級 ※冷蔵</div>
+        <div>10,800円 （税込）</div>
+        <div>そのまま 「のど黒 鮮魚（特大）」 日本海山陰西部産 1尾 原魚で500g級 ※冷蔵</div>
+        <div>15,120円 （税込）</div>
+        <div>そのまま 「のど黒 鮮魚（超特大）」 日本海山陰西部産 1尾 原魚で600g級 ※冷蔵</div>
+        <div>18,360円 （税込）</div>
+        <div>「のど黒 一夜干し（大）」 日本海山陰西部産 2枚（原魚で400g級） ※冷凍</div>
+        <div>19,440円 （税込）</div>
+        """
+        res = fm.parse_dancyu_nodoguro_category(sample)
+        self.assertTrue(res["available"])
+        self.assertEqual(res["totalCount"], 11)
+        self.assertEqual(res["priceLow"], 27000)
+        self.assertEqual(res["priceMid"], 30240)
+        self.assertEqual(res["priceHigh"], 30600)
+        self.assertEqual(res["priceRange"], "27,000〜30,600円/kg相当")
+        self.assertEqual(res["sizeSpec"], "鮮魚1尾 400g / 500g / 600g級")
+        self.assertEqual(res["perFishEstimate"], "1尾実売：10,800〜18,360円（税込）")
+        self.assertEqual(len(res["sizeBreakdown"]), 3)
+
+    def test_group_tsushima_radio_size_breakdown(self) -> None:
+        raw_items = [
+            {"fish": "ブリ", "grade": "10k以上", "origin": "産地対馬外", "priceLow": 1500, "priceMid": 2050, "priceHigh": 2600, "unit": "円/kg"},
+            {"fish": "ブリ", "grade": "9k", "origin": "産地対馬外", "priceLow": 1000, "priceMid": 1400, "priceHigh": 1800, "unit": "円/kg"},
+            {"fish": "ブリ", "grade": "8k", "origin": "産地対馬外", "priceLow": 800, "priceMid": 1100, "priceHigh": 1400, "unit": "円/kg"},
+            {"fish": "アラ", "grade": "", "origin": "産地長崎外", "priceLow": 3000, "priceMid": 4300, "priceHigh": 5600, "unit": "円/kg"},
+        ]
+        grouped = {it["fish"]: it for it in fm.group_tsushima_radio_items(raw_items, "2026-12-01")}
+        buri = grouped["ブリ"]
+        self.assertEqual(buri["sizeSpec"], "10kg以上 / 9kg / 8kg")
+        self.assertEqual(len(buri["sizeBreakdown"]), 3)
+        self.assertEqual(buri["sizeBreakdown"][0]["perUnit"], "約15,000〜26,000円+/尾")
+        self.assertEqual(buri["sizeBreakdown"][1]["perUnit"], "約9,000〜16,200円/尾")
+        self.assertIn("1尾目安", buri["perFishEstimate"])
+
+        ara = grouped["アラ"]
+        self.assertEqual(ara["sizeSpec"], "2便規格混み（実取引）")
+        self.assertEqual(ara["sizeBreakdown"], [])
+        self.assertIn("中値：4,300円/kg", ara["perFishEstimate"])
+
+    def test_parse_kyoto_central_xlsx_in_memory(self) -> None:
+        import io
+        import zipfile
+
+        shared_xml = """<?xml version="1.0" encoding="UTF-8"?>
+        <sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+          <si><t>月報（令和8年9月）</t></si>
+          <si><t>027あまだい　　</t></si>
+          <si><t>26京都　　</t></si>
+          <si><t>66長崎　　</t></si>
+          <si><t>008ぶり　　</t></si>
+        </sst>"""
+        sheet_xml = """<?xml version="1.0" encoding="UTF-8"?>
+        <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+          <sheetData>
+            <row r="1"><c r="A1" t="s"><v>0</v></c></row>
+            <row r="6">
+              <c r="A6" t="s"><v>1</v></c>
+              <c r="C6"><v>7850</v></c>
+              <c r="D6"><v>37664918</v></c>
+              <c r="E6"><v>4798.078</v></c>
+            </row>
+            <row r="7">
+              <c r="B7" t="s"><v>2</v></c>
+              <c r="C7"><v>10</v></c>
+              <c r="D7"><v>70200</v></c>
+              <c r="E7"><v>7020</v></c>
+            </row>
+            <row r="8">
+              <c r="B8" t="s"><v>3</v></c>
+              <c r="C8"><v>5000</v></c>
+              <c r="D8"><v>19000000</v></c>
+              <c r="E8"><v>3800</v></c>
+            </row>
+            <row r="10">
+              <c r="A10" t="s"><v>4</v></c>
+              <c r="C10"><v>18350</v></c>
+              <c r="D10"><v>22735468</v></c>
+              <c r="E10"><v>1238.99</v></c>
+            </row>
+          </sheetData>
+        </worksheet>"""
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("xl/sharedStrings.xml", shared_xml)
+            zf.writestr("xl/worksheets/sheet1.xml", sheet_xml)
+
+        parsed = fm.parse_kyoto_central_xlsx(buf.getvalue())
+        self.assertIn("2026年9月", parsed["monthLabel"])
+        ama = parsed["itemsByCode"]["027"]
+        self.assertEqual(ama["name"], "あまだい")
+        self.assertEqual(ama["totalKg"], 7850)
+        self.assertEqual(ama["avgPrice"], 4798)
+        self.assertEqual(ama["kyotoAvgPrice"], 7020)
+        self.assertEqual(ama["priceLow"], 3800)
+        self.assertEqual(ama["priceHigh"], 7020)
+        buri = parsed["itemsByCode"]["008"]
+        self.assertEqual(buri["avgPrice"], 1239)
+
+    def test_calc_per_unit_edge_cases_and_label_flattening(self) -> None:
+        # g〜kg 順の混在レンジでも先頭gを1,000分の1kgとして正確に計算すること
+        self.assertEqual(fm.calc_per_unit_text("200g〜1kg", 1000, 2000, "円/kg"), "約200〜2,000円/尾")
+        self.assertEqual(fm.calc_per_unit_text("800g〜1.2kg/尾", 1000, 2000, "円/kg"), "約800〜2,400円/尾")
+        # g単位の /尾以上・/尾未満・以下
+        self.assertEqual(fm.calc_per_unit_text("800g/尾以上", 1000, 2000, "円/kg"), "約800〜1,600円+/尾")
+        self.assertEqual(fm.calc_per_unit_text("500g/尾未満", 1000, 2000, "円/kg"), "上限約1,000円/尾（500g未満）")
+        # イカ・カニは「杯」助数詞になり、入れ子全角括弧が発生しないこと
+        pu_squid = fm.calc_per_unit_text("8〜14入", 30000, 30000, "円/ケース", "ケンイカ")
+        self.assertEqual(pu_squid, "約2,150〜3,750円/杯")
+        lbl = fm._format_unit_estimate_label(pu_squid, "2立（8〜14入）", "基準")
+        self.assertEqual(lbl, "1杯目安：約2,150〜3,750円（2立 8〜14入基準）")
+        self.assertNotIn("（2立（", lbl)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+

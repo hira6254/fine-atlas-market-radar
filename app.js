@@ -177,6 +177,61 @@
     renderQuickMarketGrid();
   }
 
+  /* ---- Size & Price Helpers (with graceful fallback for cached JSON) ---- */
+  function stripAllParens(text) {
+    let s = String(text || "");
+    let prev = null;
+    while (prev !== s) {
+      prev = s;
+      s = s.replace(/（[^（）]*）|\([^()]*\)/g, "");
+    }
+    return s.replace(/\s+/g, " ").trim();
+  }
+
+  function compactSizeLabel(sizeSpec) {
+    const raw = String(sizeSpec || "").trim();
+    if (!raw) return "規格確認中";
+    const cleaned = stripAllParens(raw).replace(/\s*[/／]\s*/g, "/").trim();
+    const base = cleaned || raw;
+    if (base.length <= 22) return base;
+    const parts = base.split("/").filter(Boolean);
+    if (parts.length >= 2) {
+      const two = parts.slice(0, 2).join("/");
+      if (two.length <= 21) return two + "他";
+    }
+    return base.slice(0, 21) + "…";
+  }
+
+  function perFishBadgeClass(estimateText) {
+    const txt = String(estimateText || "");
+    if (txt.includes("中値") || txt.includes("平均") || txt.includes("統計")) {
+      return "per-fish-badge tabular is-mid";
+    }
+    if (txt.includes("実売") || txt.includes("ケース") || txt.includes("箱")) {
+      return "per-fish-badge tabular is-actual";
+    }
+    return "per-fish-badge tabular is-estimate";
+  }
+
+  function buildSizeBreakdownList(sizeBreakdown, isCompact) {
+    if (!Array.isArray(sizeBreakdown) || sizeBreakdown.length === 0) {
+      return null;
+    }
+    const rows = sizeBreakdown.map((b) => {
+      const pu = String(b.perUnit || "").trim();
+      return el("div", { className: "sb-row" }, [
+        el("span", { className: "sb-size", textContent: b.size || "規格" }),
+        el("span", { className: "sb-price tabular", textContent: b.price || "—" }),
+        pu ? el("span", { className: "sb-unit tabular", textContent: pu }) : null,
+      ]);
+    });
+    return el(
+      "div",
+      { className: "size-breakdown-list" + (isCompact ? " is-compact" : "") },
+      rows
+    );
+  }
+
   function renderFocusSpotlight() {
     const container = document.getElementById("focusSpotlightGrid");
     if (!container) return;
@@ -190,15 +245,30 @@
       const countTxt = hits.length > 0 ? `${hits.length}市場で確認` : "本日掲載待ち";
 
       const hitNodes = hits.length
-        ? hits.slice(0, 3).map((h) => {
+        ? hits.slice(0, 5).map((h) => {
             const shortQty = String(h.quantity || "").replace(/（[^）]*）/g, "").trim();
-            const valText =
-              h.priceRange && h.priceRange !== "—"
-                ? `${shortQty ? shortQty + " / " : ""}${h.priceRange}`
-                : (shortQty || "入荷確認");
+            const hasPrice = Boolean(h.priceRange && h.priceRange !== "—");
+            const mainPriceText = hasPrice ? h.priceRange : (shortQty || "入荷確認");
+            const sizeFull = String(h.sizeSpec || "").trim() || "規格確認中";
+
             return el("div", { className: "sp-hit-row" }, [
-              el("span", { className: "sp-mkt", textContent: h.marketName }),
-              el("span", { className: "sp-val tabular", textContent: valText }),
+              el("div", { className: "sp-row-head" }, [
+                el("span", { className: "sp-mkt", textContent: h.marketName || "" }),
+                el("span", {
+                  className: "sp-size tabular",
+                  title: sizeFull,
+                  textContent: compactSizeLabel(h.sizeSpec),
+                }),
+              ]),
+              el("div", { className: "sp-row-price" }, [
+                el("span", { className: "sp-val tabular", textContent: mainPriceText }),
+                hasPrice && shortQty
+                  ? el("span", { className: "sp-qty tabular", textContent: shortQty })
+                  : null,
+              ]),
+              h.perFishEstimate
+                ? el("div", { className: "sp-per-fish tabular", textContent: h.perFishEstimate })
+                : null,
             ]);
           })
         : [el("p", { className: "sp-empty", textContent: "本日の公式日報に新規掲載なし（次回巡回で自動確認）" })];
@@ -359,27 +429,45 @@
 
       const tbody = el("tbody");
       items.forEach((it) => {
-        const fishCell = el("td", { className: "fish-name-cell" }, [
-          el("div", { textContent: it.fish }),
+        const breakdownArr = Array.isArray(it.sizeBreakdown) ? it.sizeBreakdown : [];
+
+        const fishCell = el("td", { className: "fish-name-cell", "data-label": "魚種" }, [
+          el("div", { className: "fish-name-main", textContent: it.fish }),
           it.isFineAtlasFocus ? el("span", { className: "fa-badge", textContent: "★ FA主力関連" }) : null,
         ]);
-        const originCell = el("td", null, [
+
+        const originCell = el("td", { className: "origin-cell", "data-label": "区分・産地" }, [
           el("span", { className: "cat-tag", textContent: it.category || "鮮魚" }),
-          el("div", { textContent: it.origin || "各地" }),
+          el("div", { className: "origin-text", textContent: it.origin || "各地" }),
         ]);
-        const qtyCell = el("td", null, [
-          el("div", { textContent: it.quantity || "入荷あり" }),
+
+        const sizeCell = el("td", { className: "size-spec-cell", "data-label": "サイズ・規格" }, [
+          el("span", { className: "size-pill tabular", textContent: it.sizeSpec || "規格確認中" }),
+          breakdownArr.length > 1
+            ? el("span", { className: "size-subcount tabular", textContent: `サイズ別単価 ${breakdownArr.length}区分` })
+            : null,
+        ]);
+
+        const qtyCell = el("td", { className: "qty-cell", "data-label": "水揚げ・入荷状況" }, [
+          el("div", { className: "qty-text tabular", textContent: it.quantity || "入荷あり" }),
           el("span", { className: trendClass(it.supplyTrend), textContent: it.supplyLabel || "安定" }),
         ]);
-        const priceCell = el("td", null, [
-          el("div", { className: "price-main", textContent: it.priceRange || "—" }),
+
+        const priceCell = el("td", { className: "price-cell", "data-label": "金額・単価（1尾目安）" }, [
+          el("div", { className: "price-main tabular", textContent: it.priceRange || "—" }),
+          it.perFishEstimate
+            ? el("div", { className: perFishBadgeClass(it.perFishEstimate), textContent: it.perFishEstimate })
+            : null,
           buildPriceBar(it),
+          buildSizeBreakdownList(breakdownArr, false),
         ]);
-        const noteCell = el("td", { className: "note-cell" }, [
-          el("span", { textContent: it.note || "" }),
+
+        const noteCell = el("td", { className: "note-cell", "data-label": "現場メモ・出典" }, [
+          el("span", { className: "note-body", textContent: it.note || "" }),
           el("span", { className: "source-caption", textContent: `${it.dataDate || m.dataDate}｜${it.sourceName || ""}` }),
         ]);
-        tbody.appendChild(el("tr", null, [fishCell, originCell, qtyCell, priceCell, noteCell]));
+
+        tbody.appendChild(el("tr", null, [fishCell, originCell, sizeCell, qtyCell, priceCell, noteCell]));
       });
 
       const table = el("div", { className: "fish-table-wrap" }, [
@@ -388,8 +476,9 @@
             el("tr", null, [
               el("th", { textContent: "魚種" }),
               el("th", { textContent: "区分・産地" }),
+              el("th", { textContent: "サイズ・規格" }),
               el("th", { textContent: "水揚げ・入荷状況" }),
-              el("th", { textContent: "相場・単価目安" }),
+              el("th", { textContent: "金額・単価（1尾目安）" }),
               el("th", { textContent: "現場メモ・出典" }),
             ]),
           ]),
@@ -432,16 +521,11 @@
   }
 
   /* ---- Render Tab 2: Cross-Market Fish Search ---- */
-  function matchesFishQuery(market, item, rawQuery) {
-    const q = rawQuery.trim().toLowerCase();
-    if (!q) return true;
-    const fish = String(item.fish || "");
-    const hay = `${market.name} ${market.shortName} ${fish} ${item.category} ${item.origin} ${item.note} ${item.priceRange}`.toLowerCase();
-
+  function matchesSingleToken(fish, hay, token) {
     for (const grp of FISH_SYNONYM_GROUPS) {
       const triggered = grp.triggers.some((t) => {
         const tl = t.toLowerCase();
-        return q === tl || q.includes(tl);
+        return token === tl || token.includes(tl);
       });
       if (!triggered) continue;
       if (grp.excludeFish && grp.excludeFish.some((ex) => fish.includes(ex))) {
@@ -455,7 +539,33 @@
       }
       return false;
     }
-    return hay.includes(q);
+    return hay.includes(token);
+  }
+
+  function matchesFishQuery(market, item, rawQuery) {
+    const q = rawQuery.trim().toLowerCase();
+    if (!q) return true;
+    const fish = String(item.fish || "");
+    const breakdownText = Array.isArray(item.sizeBreakdown)
+      ? item.sizeBreakdown.map((b) => `${b.size || ""} ${b.price || ""} ${b.perUnit || ""}`).join(" ")
+      : "";
+    const hay = [
+      market.name,
+      market.shortName,
+      fish,
+      item.category || "",
+      item.origin || "",
+      item.note || "",
+      item.priceRange || "",
+      item.sizeSpec || "",
+      item.perFishEstimate || "",
+      breakdownText,
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    const tokens = q.split(/[\s\u3000]+/).filter(Boolean);
+    return tokens.every((tok) => matchesSingleToken(fish, hay, tok));
   }
 
   function renderQuickChips() {
@@ -501,30 +611,44 @@
     });
 
     countEl.textContent = q
-      ? `「${state.searchQuery}」の横断検索結果：${matches.length}件（表記ゆれ自動対応）`
+      ? `「${state.searchQuery}」の横断検索結果：${matches.length}件（表記ゆれ・サイズ検索対応）`
       : `全5市場の全品目（${matches.length}件）を表示中 — 上のチップまたは検索欄で絞り込めます`;
 
     if (!matches.length) {
       wrap.appendChild(
         el("div", {
           className: "empty-state",
-          textContent: `「${state.searchQuery}」に一致する最新入荷データが見つかりませんでした。別の表記（カタカナ／ひらがな）でもお試しください。`,
+          textContent: `「${state.searchQuery}」に一致する最新入荷データが見つかりませんでした。別の表記（カタカナ／ひらがな）やサイズ（1kg・特大など）でもお試しください。`,
         })
       );
       return;
     }
 
     matches.forEach(({ market, item }) => {
+      const breakdownArr = Array.isArray(item.sizeBreakdown) ? item.sizeBreakdown : [];
       const card = el("article", { className: "search-card" }, [
         el("div", { className: "sc-top" }, [
           el("span", { className: "market-badge", textContent: market.shortName }),
           el("span", { className: trendClass(item.supplyTrend), textContent: item.supplyLabel || "安定" }),
         ]),
         el("h3", { className: "sc-fish", textContent: item.fish + (item.isFineAtlasFocus ? " ★" : "") }),
+        el("div", { className: "sc-size-row" }, [
+          el("span", { className: "sc-size-prefix", textContent: "サイズ：" }),
+          el("span", { className: "size-pill tabular", textContent: item.sizeSpec || "規格確認中" }),
+        ]),
+        el("div", { className: "sc-price-box" }, [
+          el("div", { className: "sc-price-main" }, [
+            el("span", { className: "sc-price-label", textContent: "相場：" }),
+            el("strong", { className: "sc-price-val tabular", textContent: item.priceRange || "—" }),
+          ]),
+          item.perFishEstimate
+            ? el("div", { className: perFishBadgeClass(item.perFishEstimate), textContent: item.perFishEstimate })
+            : null,
+          buildSizeBreakdownList(breakdownArr, true),
+        ]),
         el("div", { className: "sc-facts" }, [
           el("span", { textContent: `産地：${item.origin || "各地"}` }),
-          el("span", { textContent: `数量：${item.quantity || "入荷あり"}` }),
-          el("strong", { className: "tabular", textContent: `相場：${item.priceRange || "—"}` }),
+          el("span", { className: "tabular", textContent: `数量：${item.quantity || "入荷あり"}` }),
         ]),
         el("p", { className: "sc-note", textContent: `${item.note || ""}（${item.dataDate || market.dataDate}）` }),
       ]);
@@ -780,11 +904,22 @@
       d.executiveSummary ? d.executiveSummary.headline : "",
     ];
     if (Array.isArray(d.focusSpotlight) && d.focusSpotlight.length) {
-      lines.push("", "■ 主力7魚種（甘鯛・金目鯛・穴子・のどぐろ等）");
+      lines.push("", "■ 主力7魚種（サイズ・金額・1尾目安）");
       d.focusSpotlight.forEach((sp) => {
         if (sp.hits && sp.hits.length) {
-          const summaryBits = sp.hits.slice(0, 3).map((h) => `${h.marketName} ${h.priceRange}`);
-          lines.push(`・${sp.name}：${summaryBits.join(" / ")}`);
+          const summaryBits = sp.hits.slice(0, 3).map((h) => {
+            const rawSize = String(h.sizeSpec || "").trim();
+            const szTag = rawSize ? `[${compactSizeLabel(rawSize)}]` : "";
+            const pClean = stripAllParens(h.priceRange || "入荷確認");
+            const pfShort = stripAllParens(h.perFishEstimate || "");
+            const isDup =
+              !pfShort ||
+              pClean.replace(/[:：\s]/g, "") === pfShort.replace(/[:：\s]/g, "") ||
+              (pClean.includes("月報平均") && pfShort.includes("月報平均"));
+            const pfTag = isDup ? "" : `（${pfShort}）`;
+            return `${h.marketName}${szTag} ${h.priceRange || "入荷確認"}${pfTag}`;
+          });
+          lines.push(`・${sp.name}：${summaryBits.join(" ／ ")}`);
         }
       });
     }
