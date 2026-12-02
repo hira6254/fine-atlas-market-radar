@@ -114,10 +114,25 @@
 
       <!-- 5市場クイックカード -->
       <div class="market-overview-grid" id="marketOverviewGrid" aria-label="5市場クイック選択"></div>
+
+      <!-- オーダー連動・買い付けナビ クイック起動バー -->
+      <div class="sourcing-launch-strip" role="region" aria-label="注文連動買い付けナビ案内">
+        <div class="sourcing-launch-copy">
+          <span class="sourcing-launch-tag">ORDER TO PORT</span>
+          <strong>お客さんから注文が入ったら？</strong>
+          <span>魚種・数量・お届け先（関西／関東／九州）を選ぶだけで、5拠点の最新相場から最適な買い付け先とLINE手配文を自動作成します。</span>
+        </div>
+        <button type="button" id="btnJumpSourcingBanner" class="btn-primary sourcing-launch-btn">
+          注文→買い付けナビを開く
+        </button>
+      </div>
     </section>
 
     <!-- 第2層：メインモードタブ -->
     <nav class="mode-tabs" aria-label="表示モード切替">
+      <button type="button" class="mode-tab" data-tab="panel-sourcing" id="tabBtnSourcing">
+        注文→買い付けナビ
+      </button>
       <button type="button" class="mode-tab active" data-tab="panel-markets" id="tabBtnMarkets">
         5市場リアルタイム詳細
       </button>
@@ -131,6 +146,208 @@
         出典・自動更新ログ
       </button>
     </nav>
+
+    <!-- TAB 0: オーダー連動・全国買い付けナビ -->
+    <section id="panel-sourcing" class="tab-panel" aria-labelledby="tabBtnSourcing">
+      <!-- 3ステップ流れ図 -->
+      <div class="surface-block sourcing-flow-card">
+        <div class="sourcing-flow-head">
+          <div>
+            <span class="eyebrow">ORDER-DRIVEN SOURCING NAVIGATOR</span>
+            <h2 class="block-title">お客さんの注文から「どの漁港・市場で買うか」を即判定</h2>
+          </div>
+          <button type="button" id="btnToggleGuide" class="btn-secondary btn-compact" aria-expanded="true">
+            仕組みガイドを隠す
+          </button>
+        </div>
+
+        <div class="sourcing-steps-bar" aria-label="買い付けまでの3ステップ">
+          <div class="sourcing-step-item">
+            <span class="step-num">1</span>
+            <div>
+              <strong>注文内容・納品エリアを入力</strong>
+              <p>魚種・数量・お届け先（関西／関東／九州）と欲しいタイミングを選択</p>
+            </div>
+          </div>
+          <div class="sourcing-step-arrow" aria-hidden="true">→</div>
+          <div class="sourcing-step-item">
+            <span class="step-num">2</span>
+            <div>
+              <strong>5拠点の実相場＆便を自動照合</strong>
+              <p>自動取得した最新単価・入荷量・輸送ルートから第1〜第3候補を判定</p>
+            </div>
+          </div>
+          <div class="sourcing-step-arrow" aria-hidden="true">→</div>
+          <div class="sourcing-step-item">
+            <span class="step-num">3</span>
+            <div>
+              <strong>現地仲買・市場へ1タップ手配</strong>
+              <p>LINE・メール用の買い付け打診文／翌朝セリ指値予約文をそのままコピー</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="sourcingGuideBox" class="sourcing-guide-box">
+          <div class="guide-grid">
+            <div class="guide-col">
+              <h3>① 今すぐ動く部分（実データ連動）</h3>
+              <p>5拠点（東京豊洲・福岡長浜・対馬・大阪本場・京都/舞鶴）の<strong>本日確認済みの実単価・規格・入荷状況</strong>から計算します（推測のダミー単価や未確定送料は勝手に混ぜません）。</p>
+            </div>
+            <div class="guide-col">
+              <h3>② 「最短即納」と「翌朝セリ予約」の使い分け</h3>
+              <p>漁港のセリは早朝3〜7時に終わるため、急ぎ注文は<strong>市場・仲買の当日キープ在庫</strong>から、翌日以降の注文は<strong>産地仲買への翌朝セリ指値予約</strong>で安く買い付けます。</p>
+            </div>
+            <div class="guide-col">
+              <h3>③ 全国漁港への広げ方（次ステップ）</h3>
+              <p>公開日報に出ない地方漁港も、提携仲買人さんから朝LINEで「今日のキープ魚（写真＋単価）」を受け取る枠をつなげば、同じ画面で全国比較できます。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- よくある注文ワンタップ試算プリセット -->
+      <div class="sourcing-presets-bar">
+        <span class="presets-label">よくある注文例で1タップ試算：</span>
+        <div id="sourcingPresetChips" class="quick-chips"></div>
+      </div>
+
+      <!-- メイン2カラム（左：注文条件入力 ／ 右：最適候補ランキング＆手配文作成） -->
+      <div class="sourcing-workspace">
+        <!-- 左ペイン：注文入力フォーム -->
+        <aside class="surface-block sourcing-form-card" aria-label="注文条件の入力">
+          <h3 class="sourcing-pane-title">1. お客さんからの注文条件</h3>
+
+          <div class="sourcing-field">
+            <label for="srcFishInput" class="sourcing-label">欲しい魚種（チップ選択または自由入力）</label>
+            <div id="srcFishQuickChips" class="quick-chips sourcing-fish-chips"></div>
+            <input
+              type="text"
+              id="srcFishInput"
+              class="search-input sourcing-text-input"
+              value="甘鯛"
+              placeholder="例：甘鯛、金目鯛、穴子、のどぐろ、クエ、イカ…"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="sourcing-field">
+            <span class="sourcing-label">お届け先エリア（送料・便・距離の基準）</span>
+            <div id="srcDestGroup" class="sourcing-seg-group" role="group" aria-label="お届け先エリア選択">
+              <button type="button" class="seg-btn active" data-dest="kansai">関西（大阪・京都）</button>
+              <button type="button" class="seg-btn" data-dest="kanto">関東（東京）</button>
+              <button type="button" class="seg-btn" data-dest="kyushu">九州（福岡）</button>
+            </div>
+          </div>
+
+          <div class="sourcing-field">
+            <span class="sourcing-label">買い付けタイミング（手配モード）</span>
+            <div id="srcTimingGroup" class="sourcing-mode-stack" role="group" aria-label="買い付けタイミング選択">
+              <button type="button" class="mode-choice-btn active" data-timing="immediate">
+                <strong>最短・即納優先</strong>
+                <span>市場・仲卸の当日在庫からすぐ手配したい</span>
+              </button>
+              <button type="button" class="mode-choice-btn" data-timing="auction">
+                <strong>翌朝セリ買い付け予約</strong>
+                <span>産地・前浜の仲買人へ指値で予約したい</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="sourcing-row-2col">
+            <div class="sourcing-field">
+              <label for="srcQtyInput" class="sourcing-label">必要数量</label>
+              <div class="qty-inline-wrap">
+                <input type="number" id="srcQtyInput" class="sourcing-num-input tabular" min="1" max="500" step="1" value="5" />
+                <select id="srcUnitSelect" class="sourcing-select" aria-label="数量の単位">
+                  <option value="tail" selected>尾・杯</option>
+                  <option value="kg">kg</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="sourcing-field" id="srcAvgWeightField">
+              <label for="srcWeightSelect" class="sourcing-label">希望サイズ（1尾目安）</label>
+              <select id="srcWeightSelect" class="sourcing-select tabular">
+                <option value="0.3">約300g（小・惣菜向）</option>
+                <option value="0.5">約500g（中サイズ）</option>
+                <option value="0.8" selected>約800g（主力・刺身/焼物）</option>
+                <option value="1.0">約1.0kg（大・特選）</option>
+                <option value="1.5">約1.5kg（特大）</option>
+                <option value="3.0">約3.0kg（大型魚・クエ等）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sourcing-field">
+            <label for="srcMaxPriceInput" class="sourcing-label">希望上限単価・指値（円/kg・任意）</label>
+            <input
+              type="number"
+              id="srcMaxPriceInput"
+              class="sourcing-num-input tabular"
+              min="0"
+              step="100"
+              placeholder="未入力＝相場なりで比較（例：8000）"
+            />
+            <span class="sourcing-help" id="srcTotalKgHint">換算目安：約4.0kg分で各拠点の魚代を試算中</span>
+          </div>
+
+          <div class="sourcing-field">
+            <label for="srcCustomerMemo" class="sourcing-label">お客様・用途メモ（手配文へ自動反映・任意）</label>
+            <input
+              type="text"
+              id="srcCustomerMemo"
+              class="sourcing-text-input"
+              placeholder="例：梅田の和食店様・明日夕方の納品希望"
+            />
+          </div>
+        </aside>
+
+        <!-- 右ペイン：判定結果ランキング ＆ 手配連絡文メーカー -->
+        <div class="sourcing-results-col">
+          <div class="surface-block sourcing-rank-card">
+            <div class="sourcing-result-head">
+              <div>
+                <span class="eyebrow">BEST PORT &amp; MARKET MATCHING</span>
+                <h3 class="sourcing-pane-title" id="srcResultHeadline">買い付け候補ランキング</h3>
+              </div>
+              <span class="sourcing-meta-pill tabular" id="srcResultSummaryBadge">--拠点で確認</span>
+            </div>
+
+            <div id="srcRankedList" class="sourcing-ranked-list"></div>
+
+            <div id="srcUnlistedBlock" class="sourcing-unlisted-block"></div>
+          </div>
+
+          <!-- 1タップ買い付け連絡文メーカー -->
+          <div class="surface-block sourcing-action-card">
+            <div class="sourcing-result-head">
+              <div>
+                <span class="eyebrow">ONE-TAP ORDER MESSAGE</span>
+                <h3 class="sourcing-pane-title" id="srcMessageTitle">買い付け手配メッセージ作成</h3>
+              </div>
+              <span class="sourcing-selected-port-badge" id="srcSelectedPortBadge">第1候補を選択中</span>
+            </div>
+
+            <div id="srcTemplateTabs" class="sourcing-seg-group sourcing-tpl-tabs" role="group" aria-label="連絡文の種類切替">
+              <button type="button" class="seg-btn active" data-tpl="broker_immediate">現地仲買・市場へ在庫確認LINE</button>
+              <button type="button" class="seg-btn" data-tpl="broker_auction">翌朝セリの指値買い付け予約文</button>
+              <button type="button" class="seg-btn" data-tpl="internal_memo">社長・社内共有メモ</button>
+            </div>
+
+            <textarea id="srcMessageOutput" class="share-textarea sourcing-textarea" rows="11" readonly></textarea>
+
+            <div class="sourcing-action-footer">
+              <button type="button" id="btnCopySourcingMsg" class="btn-primary">
+                この手配文をコピーする（LINE・メール用）
+              </button>
+              <span class="sourcing-disclaimer">
+                ※表示金額は公開日報・速報の魚代相場です。実際の送料・氷箱代・仲買口銭および当日在庫は送信先へご確認ください。
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- TAB 1: 5市場リアルタイム詳細 -->
     <section id="panel-markets" class="tab-panel active" aria-labelledby="tabBtnMarkets">
