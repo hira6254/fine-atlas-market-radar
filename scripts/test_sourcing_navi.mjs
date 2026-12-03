@@ -69,11 +69,28 @@ for (const fish of FOCUS_FISH) {
 
 // 2. お届け先エリア切替で最適候補が変化することの検証（甘鯛・最短即納）
 {
-  const kansaiPlan = evaluateSourcingPlan(marketData, { fishQuery: "甘鯛", destRegion: "kansai", timingMode: "immediate" });
-  const kantoPlan = evaluateSourcingPlan(marketData, { fishQuery: "甘鯛", destRegion: "kanto", timingMode: "immediate" });
-  const kyushuPlan = evaluateSourcingPlan(marketData, { fishQuery: "甘鯛", destRegion: "kyushu", timingMode: "immediate" });
+  const deterministicData = {
+    markets: marketData.markets.map((m) => ({
+      ...m,
+      items: [
+        {
+          fish: "甘鯛",
+          unit: "円/kg",
+          priceLow: 4000,
+          priceHigh: 5000,
+          priceMid: 4500,
+          priceRange: "4,000〜5,000円/kg",
+          supplyTrend: "normal",
+          isFineAtlasFocus: true,
+        },
+      ],
+    })),
+  };
+  const kansaiPlan = evaluateSourcingPlan(deterministicData, { fishQuery: "甘鯛", destRegion: "kansai", timingMode: "immediate" });
+  const kantoPlan = evaluateSourcingPlan(deterministicData, { fishQuery: "甘鯛", destRegion: "kanto", timingMode: "immediate" });
+  const kyushuPlan = evaluateSourcingPlan(deterministicData, { fishQuery: "甘鯛", destRegion: "kyushu", timingMode: "immediate" });
 
-  assert.equal(kyushuPlan.candidates[0].marketId, "fukuoka", "九州納品・即納では福岡長浜が第1候補になること");
+  assert.equal(kyushuPlan.candidates[0].marketId, "fukuoka", "全市場同条件・九州納品・即納では福岡長浜が第1候補になること");
   assert.ok(
     ["fukuoka", "osaka", "kyoto"].includes(kansaiPlan.candidates[0].marketId),
     `関西納品・即納では西日本拠点が第1候補になること (actual=${kansaiPlan.candidates[0].marketId})`
