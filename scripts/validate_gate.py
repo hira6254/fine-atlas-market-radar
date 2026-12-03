@@ -181,12 +181,17 @@ def main() -> int:
             if re.search(pat, txt, re.IGNORECASE):
                 fail(errors, f"禁止パターン '{pat}' を検出: {sf.relative_to(ROOT)}")
 
-    # 6. JS 構文検査（Node.js がある場合）
+    # 6. JS 構文検査 ＆ 注文→買い付けナビ決定論テスト（Node.js がある場合）
     if shutil.which("node"):
         for js_file in (app_js_path, data_js_path):
             proc = subprocess.run(["node", "--check", str(js_file)], capture_output=True, text=True)
             if proc.returncode != 0:
                 fail(errors, f"JS構文エラー ({js_file.name}): {proc.stderr.strip()}")
+        sourcing_test_path = ROOT / "scripts" / "test_sourcing_navi.mjs"
+        if sourcing_test_path.exists():
+            proc_test = subprocess.run(["node", str(sourcing_test_path)], capture_output=True, text=True)
+            if proc_test.returncode != 0:
+                fail(errors, f"買い付けナビ単体テスト失敗: {(proc_test.stderr or proc_test.stdout).strip()}")
 
     if errors:
         print(f"=== VALIDATION FAILED ({len(errors)} errors) ===")
