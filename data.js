@@ -3,8 +3,8 @@
 window.MARKET_RADAR_DATA = {
   "schemaVersion": "1.0.0",
   "appTitle": "ファインアトラス｜5市場 鮮魚リアルタイム市況レーダー",
-  "updatedAt": "2026-12-07T13:26:35+09:00",
-  "updatedLabel": "2026年12月7日(月) 13:26 JST",
+  "updatedAt": "2026-12-07T20:53:27+09:00",
+  "updatedLabel": "2026年12月7日(月) 20:53 JST",
   "nextScheduledUpdate": "毎日 08:30 / 11:30 / 17:30（自動巡回更新）",
   "executiveSummary": {
     "headline": "豊洲トップはアジ（24.2t）。主力高級魚（甘鯛・金目鯛・穴子・のどぐろ）も全5市場でサイズ・kg単価・1尾目安を自動集約中。対馬・福岡の規格別青物＆底物、大阪のキンメ・アマダイ、京都中央市場のぐじ・天然ブリが主役。",
@@ -19,11 +19,11 @@ window.MARKET_RADAR_DATA = {
       "大阪市中央卸売市場（本場・東部）：市公式HPメンテ停止中のため本場卸（うおいち）＆市公表データで自動補完中"
     ],
     "fineAtlasFocus": [
-      "甘鯛：東京・豊洲（全規格合算｜2,160〜10,800円/kg） ／ 福岡・長浜（全規格合算｜429〜10,000円/kg） ／ 対馬（台物・活魚｜3,000〜15,000円/kg）",
-      "金目鯛：東京・豊洲（全規格合算｜1,620〜6,372円/kg） ／ 大阪（3.0kg 3入・5.0〜4.5kg 6入他｜1,800〜8,000円/kg｜1尾目安：約3,000〜8,000円）",
-      "穴子：東京・豊洲（全規格合算｜月報平均 2,319円/kg） ／ 福岡・長浜（全規格合算｜298〜2,500円/kg） ／ 大阪（全規格合算｜810〜3,240円/kg）",
+      "甘鯛：東京・豊洲（全規格合算｜5,400〜8,640円/kg） ／ 福岡・長浜（全規格合算｜438〜8,000円/kg） ／ 対馬（台物・活魚｜3,000〜15,000円/kg）",
+      "金目鯛：東京・豊洲（全規格合算｜1,620〜5,940円/kg） ／ 大阪（3.0kg 3入・5.0〜4.5kg 6入他｜1,800〜8,000円/kg｜1尾目安：約3,000〜8,000円）",
+      "穴子：東京・豊洲（全規格合算｜月報平均 2,319円/kg） ／ 福岡・長浜（全規格合算｜417〜1,600円/kg） ／ 大阪（全規格合算｜810〜3,240円/kg）",
       "のどぐろ：東京・豊洲（鮮魚1尾 400g・500g他｜27,000〜30,600円/kg相当｜1尾実売：10,800〜18,360円） ／ 対馬（2〜6段箱｜15,000〜130,000円/箱）",
-      "主力その他：剣先・ヤリイカ（東京・豊洲 864〜1,836円/kg他5市場） ／ クエ（福岡・長浜 2,000〜4,600円/kg他3市場） ／ 真鯛（東京・豊洲 864〜4,320円/kg他5市場）"
+      "主力その他：剣先・ヤリイカ（東京・豊洲 756〜1,836円/kg他5市場） ／ クエ（福岡・長浜 2,500〜4,500円/kg他3市場） ／ 真鯛（東京・豊洲 864〜4,320円/kg他5市場）"
     ]
   },
   "markets": [
@@ -35,9 +35,9 @@ window.MARKET_RADAR_DATA = {
       "order": 1,
       "status": "live",
       "statusLabel": "毎日自動取得",
-      "dataDate": "2026-12-07（概況12/04）",
+      "dataDate": "2026-12-07",
       "notice": "",
-      "headline": "2026-12-07（概況12/04） 豊洲市場：アジ（24.2t）・ブリ・ワラサ（15.7t）・サバ（14.0t）。主力高級魚（アマダイ・キンメダイ・活アナゴ）＋主要鮮魚のkg単価を日報反映。",
+      "headline": "2026-12-07 豊洲市場：アジ（24.2t）・ブリ・ワラサ（15.7t）・サバ（14.0t）。主力高級魚（アマダイ・キンメダイ・活アナゴ）＋主要鮮魚のkg単価を日報反映。",
       "topFish": [
         "アジ 24.2t",
         "ブリ・ワラサ 15.7t",
@@ -49,24 +49,24 @@ window.MARKET_RADAR_DATA = {
           "fish": "アジ",
           "tons": 24.2,
           "trend": "flat",
-          "origin": "佐賀産",
-          "priceNote": "540〜2,700円/kg｜佐賀産などがもちあい"
+          "origin": "長崎産",
+          "priceNote": "540〜1,080円/kg｜長崎産などが小高い"
         },
         {
           "rank": "大関",
           "fish": "ブリ・ワラサ",
           "tons": 15.7,
           "trend": "flat",
-          "origin": "新潟産",
-          "priceNote": "1,512〜5,940円/kg｜新潟産など１～２割続落"
+          "origin": "鳥取産",
+          "priceNote": "1,188〜4,320円/kg｜鳥取産などが小動き"
         },
         {
           "rank": "関脇",
           "fish": "サバ",
           "tons": 14.0,
           "trend": "flat",
-          "origin": "三重産",
-          "priceNote": "648〜1,512円/kg｜三重産などが小動き"
+          "origin": "宮城産",
+          "priceNote": "756〜1,620円/kg｜宮城産などが堅調"
         },
         {
           "rank": "小結",
@@ -90,7 +90,7 @@ window.MARKET_RADAR_DATA = {
           "tons": 9.9,
           "trend": "flat",
           "origin": "鹿児島産",
-          "priceNote": "324〜972円/kg｜鹿児島産が小安い"
+          "priceNote": "324〜864円/kg｜鹿児島産など弱もちあい"
         }
       ],
       "items": [
@@ -98,40 +98,40 @@ window.MARKET_RADAR_DATA = {
           "fish": "アマダイ（甘鯛）",
           "category": "高級魚・主力",
           "origin": "各地（国内・海外込）",
-          "quantity": "770kg（卸売実績）",
-          "priceRange": "2,160〜10,800円/kg",
-          "priceLow": 2160,
-          "priceMid": 6480,
-          "priceHigh": 10800,
+          "quantity": "1,088kg（卸売実績）",
+          "priceRange": "5,400〜8,640円/kg",
+          "priceLow": 5400,
+          "priceMid": 7020,
+          "priceHigh": 8640,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（東京都市場日報）",
-          "perFishEstimate": "中値：6,480円/kg（全規格統計）",
+          "perFishEstimate": "中値：7,020円/kg（全規格統計）",
           "sizeBreakdown": [],
           "supplyTrend": "abundant",
           "supplyLabel": "入荷増↑",
           "isFineAtlasFocus": true,
-          "note": "豊洲市場日報実績（中値6,480円/kg）。 今週(4日~5日)の各地海外込の高値の平均は10,800円。",
-          "dataDate": "2026-12-05",
+          "note": "豊洲市場日報実績（中値7,020円/kg）。 今週(4日~7日)の各地海外込の高値の平均は10,080円。",
+          "dataDate": "2026-12-07",
           "sourceName": "東京都中央卸売市場日報（豊洲・日別実績）"
         },
         {
           "fish": "キンメダイ（金目鯛）",
           "category": "高級魚・主力",
           "origin": "国産（静岡・千葉・高知他）",
-          "quantity": "6,859kg（卸売実績）",
-          "priceRange": "1,620〜6,372円/kg",
+          "quantity": "5,780kg（卸売実績）",
+          "priceRange": "1,620〜5,940円/kg",
           "priceLow": 1620,
-          "priceMid": 2376,
-          "priceHigh": 6372,
+          "priceMid": 2484,
+          "priceHigh": 5940,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（東京都市場日報）",
-          "perFishEstimate": "中値：2,376円/kg（全規格統計）",
+          "perFishEstimate": "中値：2,484円/kg（全規格統計）",
           "sizeBreakdown": [],
           "supplyTrend": "stable",
           "supplyLabel": "安定",
           "isFineAtlasFocus": true,
-          "note": "豊洲市場日報実績（中値2,376円/kg）。 今週(4日~5日)の国産の高値の平均は6,372円。",
-          "dataDate": "2026-12-05",
+          "note": "豊洲市場日報実績（中値2,484円/kg）。 今週(4日~7日)の国産の高値の平均は6,228円。",
+          "dataDate": "2026-12-07",
           "sourceName": "東京都中央卸売市場日報（豊洲・日別実績）"
         },
         {
@@ -161,15 +161,15 @@ window.MARKET_RADAR_DATA = {
           "supplyTrend": "tight",
           "supplyLabel": "やや少なめ↓",
           "isFineAtlasFocus": true,
-          "note": "豊洲日報は相対単価非掲載のため直近月報平均を参考表示（数量は日別実測）。 今週(4日~5日)の1日当たり平均は、先週(11月27日~12月3日)から横ばいの3,403キロ。昨年の同時期よりは約1割方少ない。 豊洲仲卸でも長崎県対馬産「穴子（開き）小サイズ」（7,200円・12/8出荷）流通確認。",
-          "dataDate": "2026-12-05",
+          "note": "豊洲日報は相対単価非掲載のため直近月報平均を参考表示（数量は日別実測）。 今週(4日~7日)の1日当たり平均は、先週(11月27日~12月3日)から横ばいの3,403キロ。昨年の同時期よりは約1割方少ない。 豊洲仲卸でも長崎県対馬産「穴子（開き）小サイズ」（7,200円・12/8出荷）流通確認。",
+          "dataDate": "2026-12-07",
           "sourceName": "東京都中央卸売市場日報（豊洲・日別実績）"
         },
         {
           "fish": "マダイ（真鯛）",
           "category": "白身・近海",
           "origin": "国産各地",
-          "quantity": "24,766kg（卸売実績）",
+          "quantity": "19,016kg（卸売実績）",
           "priceRange": "864〜4,320円/kg",
           "priceLow": 864,
           "priceMid": 2592,
@@ -181,28 +181,28 @@ window.MARKET_RADAR_DATA = {
           "supplyTrend": "stable",
           "supplyLabel": "安定",
           "isFineAtlasFocus": true,
-          "note": "豊洲市場日報実績（中値2,592円/kg）。 今週(4日~5日)の国産の高値の平均は、先週(11月27日~12月3日)の同平均と変わらず4,320円。",
-          "dataDate": "2026-12-05",
+          "note": "豊洲市場日報実績（中値2,592円/kg）。 今週(4日~7日)の国産の高値の平均は、先週(11月27日~12月3日)の同平均と変わらず4,320円。",
+          "dataDate": "2026-12-07",
           "sourceName": "東京都中央卸売市場日報（豊洲・日別実績）"
         },
         {
           "fish": "ヤリイカ",
           "category": "イカ・タコ",
           "origin": "国産各地",
-          "quantity": "6,195kg（卸売実績）",
-          "priceRange": "864〜1,836円/kg",
-          "priceLow": 864,
-          "priceMid": 1350,
+          "quantity": "6,554kg（卸売実績）",
+          "priceRange": "756〜1,836円/kg",
+          "priceLow": 756,
+          "priceMid": 1296,
           "priceHigh": 1836,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（東京都市場日報）",
-          "perFishEstimate": "中値：1,350円/kg（全規格統計）",
+          "perFishEstimate": "中値：1,296円/kg（全規格統計）",
           "sizeBreakdown": [],
           "supplyTrend": "abundant",
           "supplyLabel": "入荷増↑",
           "isFineAtlasFocus": true,
-          "note": "豊洲市場日報実績（中値1,350円/kg）。 今週(4日~5日)の国産の高値の平均は1,998円。",
-          "dataDate": "2026-12-05",
+          "note": "豊洲市場日報実績（中値1,296円/kg）。 今週(4日~7日)の国産の高値の平均は1,944円。",
+          "dataDate": "2026-12-07",
           "sourceName": "東京都中央卸売市場日報（豊洲・日別実績）"
         },
         {
@@ -244,41 +244,41 @@ window.MARKET_RADAR_DATA = {
         {
           "fish": "マアジ",
           "category": "青魚",
-          "origin": "佐賀産",
+          "origin": "長崎産",
           "quantity": "24.2トン（予定）",
-          "priceRange": "540〜2,700円/kg",
+          "priceRange": "540〜1,080円/kg",
           "priceLow": 540,
-          "priceMid": 1620,
-          "priceHigh": 2700,
+          "priceMid": 810,
+          "priceHigh": 1080,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（東京都市場日報）",
-          "perFishEstimate": "中値：1,620円/kg（都市場日報）",
+          "perFishEstimate": "中値：810円/kg（都市場日報）",
           "sizeBreakdown": [],
           "supplyTrend": "stable",
           "supplyLabel": "安定",
           "isFineAtlasFocus": true,
-          "note": "豊洲市場概況（2026-12-04）：佐賀産などがもちあい｜都市場日報 中値1,620円/kg。",
-          "dataDate": "2026-12-05",
+          "note": "豊洲市場概況（2026-12-07）：長崎産などが小高い｜都市場日報 中値810円/kg。",
+          "dataDate": "2026-12-07",
           "sourceName": "東京都中央卸売市場日報・日刊水産経済新聞"
         },
         {
           "fish": "マサバ",
           "category": "青魚",
-          "origin": "三重産",
+          "origin": "宮城産",
           "quantity": "14.0トン（予定）",
-          "priceRange": "648〜1,512円/kg",
-          "priceLow": 648,
-          "priceMid": 756,
-          "priceHigh": 1512,
+          "priceRange": "756〜1,620円/kg",
+          "priceLow": 756,
+          "priceMid": 972,
+          "priceHigh": 1620,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（東京都市場日報）",
-          "perFishEstimate": "中値：756円/kg（都市場日報）",
+          "perFishEstimate": "中値：972円/kg（都市場日報）",
           "sizeBreakdown": [],
           "supplyTrend": "stable",
           "supplyLabel": "安定",
           "isFineAtlasFocus": true,
-          "note": "豊洲市場概況（2026-12-04）：三重産などが小動き｜都市場日報 中値756円/kg。",
-          "dataDate": "2026-12-05",
+          "note": "豊洲市場概況（2026-12-07）：宮城産などが堅調｜都市場日報 中値972円/kg。",
+          "dataDate": "2026-12-07",
           "sourceName": "東京都中央卸売市場日報・日刊水産経済新聞"
         },
         {
@@ -286,10 +286,10 @@ window.MARKET_RADAR_DATA = {
           "category": "青魚",
           "origin": "鹿児島産",
           "quantity": "9.9トン（予定）",
-          "priceRange": "324〜972円/kg",
+          "priceRange": "324〜864円/kg",
           "priceLow": 324,
           "priceMid": 756,
-          "priceHigh": 972,
+          "priceHigh": 864,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（東京都市場日報）",
           "perFishEstimate": "中値：756円/kg（都市場日報）",
@@ -297,39 +297,19 @@ window.MARKET_RADAR_DATA = {
           "supplyTrend": "stable",
           "supplyLabel": "安定",
           "isFineAtlasFocus": false,
-          "note": "豊洲市場概況（2026-12-04）：鹿児島産が小安い｜都市場日報 中値756円/kg。",
-          "dataDate": "2026-12-05",
+          "note": "豊洲市場概況（2026-12-07）：鹿児島産など弱もちあい｜都市場日報 中値756円/kg。",
+          "dataDate": "2026-12-07",
           "sourceName": "東京都中央卸売市場日報・日刊水産経済新聞"
         },
         {
           "fish": "スルメイカ",
           "category": "イカ・タコ",
-          "origin": "岩手産",
+          "origin": "青森産",
           "quantity": "前日並み",
           "priceRange": "756〜1,836円/kg",
           "priceLow": 756,
-          "priceMid": 799,
-          "priceHigh": 1836,
-          "unit": "円/kg",
-          "sizeSpec": "全規格合算（東京都市場日報）",
-          "perFishEstimate": "中値：799円/kg（都市場日報）",
-          "sizeBreakdown": [],
-          "supplyTrend": "stable",
-          "supplyLabel": "安定",
-          "isFineAtlasFocus": true,
-          "note": "豊洲市場概況（2026-12-04）：岩手産など１～２割反落｜都市場日報 中値799円/kg。",
-          "dataDate": "2026-12-05",
-          "sourceName": "東京都中央卸売市場日報・日刊水産経済新聞"
-        },
-        {
-          "fish": "ブリ",
-          "category": "青物",
-          "origin": "新潟産",
-          "quantity": "15.7トン（予定）",
-          "priceRange": "1,512〜5,940円/kg",
-          "priceLow": 1512,
           "priceMid": 1620,
-          "priceHigh": 5940,
+          "priceHigh": 1836,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（東京都市場日報）",
           "perFishEstimate": "中値：1,620円/kg（都市場日報）",
@@ -337,14 +317,34 @@ window.MARKET_RADAR_DATA = {
           "supplyTrend": "stable",
           "supplyLabel": "安定",
           "isFineAtlasFocus": true,
-          "note": "豊洲市場概況（2026-12-04）：新潟産など１～２割続落｜都市場日報 中値1,620円/kg。",
-          "dataDate": "2026-12-05",
+          "note": "豊洲市場概況（2026-12-07）：青森産がしっかり｜都市場日報 中値1,620円/kg。",
+          "dataDate": "2026-12-07",
+          "sourceName": "東京都中央卸売市場日報・日刊水産経済新聞"
+        },
+        {
+          "fish": "ブリ",
+          "category": "青物",
+          "origin": "鳥取産",
+          "quantity": "15.7トン（予定）",
+          "priceRange": "1,188〜4,320円/kg",
+          "priceLow": 1188,
+          "priceMid": 1728,
+          "priceHigh": 4320,
+          "unit": "円/kg",
+          "sizeSpec": "全規格合算（東京都市場日報）",
+          "perFishEstimate": "中値：1,728円/kg（都市場日報）",
+          "sizeBreakdown": [],
+          "supplyTrend": "stable",
+          "supplyLabel": "安定",
+          "isFineAtlasFocus": true,
+          "note": "豊洲市場概況（2026-12-07）：鳥取産などが小動き｜都市場日報 中値1,728円/kg。",
+          "dataDate": "2026-12-07",
           "sourceName": "東京都中央卸売市場日報・日刊水産経済新聞"
         },
         {
           "fish": "カツオ",
           "category": "旬魚・回遊",
-          "origin": "鹿児島産",
+          "origin": "各地",
           "quantity": "前日並み",
           "priceRange": "2,160〜2,484円/kg",
           "priceLow": 2160,
@@ -357,8 +357,8 @@ window.MARKET_RADAR_DATA = {
           "supplyTrend": "stable",
           "supplyLabel": "安定",
           "isFineAtlasFocus": false,
-          "note": "豊洲市場概況（2026-12-04）：鹿児島産など強もちあい｜都市場日報 中値2,322円/kg。",
-          "dataDate": "2026-12-05",
+          "note": "豊洲市場概況（2026-12-07）：－",
+          "dataDate": "2026-12-07",
           "sourceName": "東京都中央卸売市場日報・日刊水産経済新聞"
         },
         {
@@ -377,8 +377,8 @@ window.MARKET_RADAR_DATA = {
           "supplyTrend": "stable",
           "supplyLabel": "安定",
           "isFineAtlasFocus": false,
-          "note": "豊洲市場概況（2026-12-04）：－｜都市場日報 中値864円/kg。",
-          "dataDate": "2026-12-05",
+          "note": "豊洲市場概況（2026-12-07）：－｜都市場日報 中値864円/kg。",
+          "dataDate": "2026-12-07",
           "sourceName": "東京都中央卸売市場日報・日刊水産経済新聞"
         },
         {
@@ -386,18 +386,18 @@ window.MARKET_RADAR_DATA = {
           "category": "マグロ",
           "origin": "北海道・青森・国内各地（釣り・延縄・定置）",
           "quantity": "豊洲日報実績",
-          "priceRange": "2,700〜12,960円/kg",
+          "priceRange": "2,700〜14,040円/kg",
           "priceLow": 2700,
-          "priceMid": 7830,
-          "priceHigh": 12960,
+          "priceMid": 8370,
+          "priceHigh": 14040,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（仲卸：背側ブロック約1kg流通）",
-          "perFishEstimate": "中値：7,830円/kg（全規格統計）",
+          "perFishEstimate": "中値：8,370円/kg（全規格統計）",
           "sizeBreakdown": [
             {
               "size": "都市場日報 生鮮クロマグロ卸値",
-              "price": "2,700〜12,960円/kg",
-              "perUnit": "中値 7,830円/kg"
+              "price": "2,700〜14,040円/kg",
+              "perUnit": "中値 8,370円/kg"
             },
             {
               "size": "仲卸 天然生まぐろ（背側ブロック・約1kg）",
@@ -408,8 +408,8 @@ window.MARKET_RADAR_DATA = {
           "supplyTrend": "stable",
           "supplyLabel": "日報実績",
           "isFineAtlasFocus": false,
-          "note": "豊洲市場日報実績（中値7,830円/kg）。 今週(4日~5日)の高値の平均は、先週(11月27日~12月3日)の同平均からほぼ横ばいの12,960円。",
-          "dataDate": "2026-12-05",
+          "note": "豊洲市場日報実績（中値8,370円/kg）。 今週(4日~7日)の高値の平均は、先週(11月27日~12月3日)の同平均より576円上昇して13,320円。",
+          "dataDate": "2026-12-07",
           "sourceName": "東京都中央卸売市場日報（豊洲・日別実績）"
         },
         {
@@ -417,19 +417,19 @@ window.MARKET_RADAR_DATA = {
           "category": "旬魚・回遊",
           "origin": "各地（国産・海外込）",
           "quantity": "豊洲日報実績",
-          "priceRange": "1,404〜4,320円/kg",
-          "priceLow": 1404,
-          "priceMid": 2862,
-          "priceHigh": 4320,
+          "priceRange": "1,080〜4,104円/kg",
+          "priceLow": 1080,
+          "priceMid": 2592,
+          "priceHigh": 4104,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（東京都市場日報）",
-          "perFishEstimate": "中値：2,862円/kg（全規格統計）",
+          "perFishEstimate": "中値：2,592円/kg（全規格統計）",
           "sizeBreakdown": [],
           "supplyTrend": "stable",
           "supplyLabel": "日報実績",
           "isFineAtlasFocus": true,
-          "note": "豊洲市場日報実績（中値2,862円/kg）。 今週(4日~5日)の各地海外込の高値の平均は4,320円。",
-          "dataDate": "2026-12-05",
+          "note": "豊洲市場日報実績（中値2,592円/kg）。 今週(4日~7日)の各地海外込の高値の平均は4,248円。",
+          "dataDate": "2026-12-07",
           "sourceName": "東京都中央卸売市場日報（豊洲・日別実績）"
         },
         {
@@ -466,26 +466,16 @@ window.MARKET_RADAR_DATA = {
         {
           "fish": "毛ガニ・セコガニ（甲羅盛・旬ガニ）",
           "category": "カニ・甲殻類",
-          "origin": "北海道釧路産・鳥取県産・兵庫県または鳥取県産",
+          "origin": "鳥取県産・兵庫県または鳥取県産・兵庫県産",
           "quantity": "仲卸 8規格出荷中",
-          "priceRange": "4,900〜10,400円/杯相当",
-          "priceLow": 4900,
-          "priceMid": 7525,
-          "priceHigh": 10400,
+          "priceRange": "3,300〜7,400円/杯相当",
+          "priceLow": 3300,
+          "priceMid": 5675,
+          "priceHigh": 7400,
           "unit": "円/杯",
           "sizeSpec": "毛蟹 生350〜440g / セコ蟹 活130〜230gUP",
-          "perFishEstimate": "1杯実売：4,900〜10,400円相当（甲羅盛・税込）",
+          "perFishEstimate": "1杯実売：3,300〜7,400円相当（甲羅盛・税込）",
           "sizeBreakdown": [
-            {
-              "size": "毛蟹（生の状態で約370g）",
-              "price": "7,400円/1杯（税込）",
-              "perUnit": "7,400円/杯相当"
-            },
-            {
-              "size": "毛蟹（生の状態で約440g）",
-              "price": "10,400円/1杯（税込）",
-              "perUnit": "10,400円/杯相当"
-            },
             {
               "size": "セコ蟹（活の状態で230gUP）",
               "price": "7,400円/1杯（税込）",
@@ -495,6 +485,16 @@ window.MARKET_RADAR_DATA = {
               "size": "セコ蟹（活の状態で180〜210g／杯）",
               "price": "9,800円/2杯（税込）",
               "perUnit": "4,900円/杯相当"
+            },
+            {
+              "size": "セコ蟹（活の状態で約130g／杯）",
+              "price": "6,600円/2杯（税込）",
+              "perUnit": "3,300円/杯相当"
+            },
+            {
+              "size": "セコ蟹（約65g／個）",
+              "price": "7,100円/1杯（税込）",
+              "perUnit": "7,100円/杯相当"
             }
           ],
           "supplyTrend": "stable",
@@ -507,16 +507,21 @@ window.MARKET_RADAR_DATA = {
         {
           "fish": "キンキ・天然平目（豊洲仲卸）",
           "category": "白身・近海",
-          "origin": "青森県八戸産",
-          "quantity": "仲卸 1品目出荷中",
-          "priceRange": "4,900円/尾（仲卸税込）",
-          "priceLow": 4900,
-          "priceMid": 4900,
+          "origin": "北海道産・青森県八戸産",
+          "quantity": "仲卸 2品目出荷中",
+          "priceRange": "4,400〜4,900円/尾（仲卸税込）",
+          "priceLow": 4400,
+          "priceMid": 4650,
           "priceHigh": 4900,
           "unit": "円/尾",
-          "sizeSpec": "天然平目800〜900g",
-          "perFishEstimate": "1尾実売：4,900〜4,900円（下処理済・税込）",
+          "sizeSpec": "キンキ350〜400g / 天然平目800〜900g",
+          "perFishEstimate": "1尾実売：4,400〜4,900円（下処理済・税込）",
           "sizeBreakdown": [
+            {
+              "size": "キンキ 原魚350〜400g（北海道産）",
+              "price": "4,400円/尾（仲卸税込）",
+              "perUnit": "4,400円/尾"
+            },
             {
               "size": "天然平目 原魚800〜900g（青森県八戸産）",
               "price": "4,900円/尾（仲卸税込）",
@@ -536,31 +541,31 @@ window.MARKET_RADAR_DATA = {
           "name": "豊洲入荷予定番付（東京都市場日報準拠／Quickfish）",
           "url": "https://quickfishsystem.com/",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "日刊水産経済新聞（豊洲市場概況）",
           "url": "https://www.suikei.co.jp/cat/statistics/markets",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "東京都中央卸売市場日報（公式）",
           "url": "https://www.shijou-nippo.metro.tokyo.lg.jp/",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "豊洲市場ドットコム 本日の鮮魚",
           "url": "https://www.dancyu.com/user/collection/1015",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "豊洲市場 品目別日次市況（都市場日報準拠／GD Freak）",
           "url": "https://jp.gdfreak.com/meta/jp/sakana.html",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         }
       ]
     },
@@ -572,174 +577,174 @@ window.MARKET_RADAR_DATA = {
       "order": 2,
       "status": "live",
       "statusLabel": "毎日自動取得",
-      "dataDate": "2026-12-05",
+      "dataDate": "2026-12-07",
       "notice": "",
-      "headline": "2026-12-05 福岡（長浜）：公式卸売結果で甘鯛・穴子・ヤリイカ・真鯛ほか2便16品目の規格別実取引を確認。",
+      "headline": "2026-12-07 福岡（長浜）：公式卸売結果で甘鯛・穴子・ヤリイカ・真鯛ほか2便25品目の規格別実取引を確認。",
       "topFish": [
-        "甘鯛 429〜10,000円/kg",
-        "穴子 298〜2,500円/kg",
-        "ヤリイカ 50〜9,625円/kg"
+        "甘鯛 438〜8,000円/kg",
+        "穴子 417〜1,600円/kg",
+        "ヤリイカ 250〜7,750円/kg"
       ],
       "volumeRanking": [],
       "items": [
         {
           "fish": "甘鯛（アマダイ）",
           "category": "高級魚・主力",
-          "origin": "佐賀県・長崎県・対馬",
-          "quantity": "120kg（公式卸売実績）",
-          "priceRange": "429〜10,000円/kg",
-          "priceLow": 429,
-          "priceMid": 4082,
-          "priceHigh": 10000,
+          "origin": "福岡県・長崎県・対馬",
+          "quantity": "553kg（公式卸売実績）",
+          "priceRange": "438〜8,000円/kg",
+          "priceLow": 438,
+          "priceMid": 2698,
+          "priceHigh": 8000,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：4,082円/kg（公式実績）",
+          "perFishEstimate": "中値：2,698円/kg（公式実績）",
           "sizeBreakdown": [],
-          "supplyTrend": "stable",
-          "supplyLabel": "公式実績あり",
+          "supplyTrend": "abundant",
+          "supplyLabel": "まとまった入荷",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市場・福岡中央魚市場 公式卸売結果（2026-12-05・中値4,082円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市場・福岡中央魚市場 公式卸売結果（2026-12-07・中値2,698円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場・福岡中央魚市場 公式CSV"
         },
         {
           "fish": "穴子（アナゴ）",
           "category": "穴子・底物",
-          "origin": "長崎県・韓国",
-          "quantity": "333kg（公式卸売実績）",
-          "priceRange": "298〜2,500円/kg",
-          "priceLow": 298,
-          "priceMid": 1206,
-          "priceHigh": 2500,
+          "origin": "福岡県・長崎県",
+          "quantity": "140kg（公式卸売実績）",
+          "priceRange": "417〜1,600円/kg",
+          "priceLow": 417,
+          "priceMid": 868,
+          "priceHigh": 1600,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：1,206円/kg（公式実績）",
+          "perFishEstimate": "中値：868円/kg（公式実績）",
           "sizeBreakdown": [],
           "supplyTrend": "stable",
           "supplyLabel": "公式実績あり",
           "isFineAtlasFocus": true,
-          "note": "福岡中央魚市場 公式卸売結果（2026-12-05・中値1,206円/kg）。",
-          "dataDate": "2026-12-05",
-          "sourceName": "福岡中央魚市場 公式CSV"
+          "note": "福岡魚市場 公式卸売結果（2026-12-07・中値868円/kg）。",
+          "dataDate": "2026-12-07",
+          "sourceName": "福岡魚市場 公式CSV"
         },
         {
           "fish": "ヤリイカ（槍・剣先系）",
           "category": "イカ・タコ",
-          "origin": "福岡県・対馬・長崎県",
-          "quantity": "982kg（公式卸売実績）",
-          "priceRange": "50〜9,625円/kg",
-          "priceLow": 50,
-          "priceMid": 3408,
-          "priceHigh": 9625,
+          "origin": "対馬沖・対馬・長崎県",
+          "quantity": "1,774kg（公式卸売実績）",
+          "priceRange": "250〜7,750円/kg",
+          "priceLow": 250,
+          "priceMid": 3144,
+          "priceHigh": 7750,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：3,408円/kg（公式実績）",
+          "perFishEstimate": "中値：3,144円/kg（公式実績）",
           "sizeBreakdown": [],
           "supplyTrend": "abundant",
           "supplyLabel": "まとまった入荷",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市場・福岡中央魚市場 公式卸売結果（2026-12-05・中値3,408円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市場・福岡中央魚市場 公式卸売結果（2026-12-07・中値3,144円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場・福岡中央魚市場 公式CSV"
         },
         {
           "fish": "真鯛（たい）",
           "category": "白身・近海",
-          "origin": "愛媛県・長崎県・熊本県",
-          "quantity": "7,990kg（公式卸売実績）",
-          "priceRange": "100〜3,000円/kg",
+          "origin": "愛媛県・長崎県・大分県",
+          "quantity": "7,472kg（公式卸売実績）",
+          "priceRange": "100〜5,033円/kg",
           "priceLow": 100,
-          "priceMid": 1083,
-          "priceHigh": 3000,
+          "priceMid": 1076,
+          "priceHigh": 5033,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：1,083円/kg（公式実績）",
+          "perFishEstimate": "中値：1,076円/kg（公式実績）",
           "sizeBreakdown": [],
           "supplyTrend": "abundant",
           "supplyLabel": "まとまった入荷",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市場・福岡中央魚市場 公式卸売結果（2026-12-05・中値1,083円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市場・福岡中央魚市場 公式卸売結果（2026-12-07・中値1,076円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場・福岡中央魚市場 公式CSV"
         },
         {
           "fish": "サワラ",
           "category": "旬魚・回遊",
-          "origin": "福岡県・大分県・長崎県",
-          "quantity": "3,699kg（公式卸売実績）",
-          "priceRange": "300〜2,000円/kg",
-          "priceLow": 300,
-          "priceMid": 1013,
-          "priceHigh": 2000,
+          "origin": "福岡県・佐賀県・韓国",
+          "quantity": "2,894kg（公式卸売実績）",
+          "priceRange": "310〜1,500円/kg",
+          "priceLow": 310,
+          "priceMid": 888,
+          "priceHigh": 1500,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：1,013円/kg（公式実績）",
+          "perFishEstimate": "中値：888円/kg（公式実績）",
           "sizeBreakdown": [],
           "supplyTrend": "abundant",
           "supplyLabel": "まとまった入荷",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市場・福岡中央魚市場 公式卸売結果（2026-12-05・中値1,013円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市場・福岡中央魚市場 公式卸売結果（2026-12-07・中値888円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場・福岡中央魚市場 公式CSV"
         },
         {
           "fish": "天然・養殖フグ",
           "category": "冬商材",
           "origin": "長崎県・大分県",
-          "quantity": "512kg（公式卸売実績）",
-          "priceRange": "975〜10,000円/kg",
-          "priceLow": 975,
-          "priceMid": 2713,
-          "priceHigh": 10000,
+          "quantity": "258kg（公式卸売実績）",
+          "priceRange": "2,000〜9,000円/kg",
+          "priceLow": 2000,
+          "priceMid": 4478,
+          "priceHigh": 9000,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：2,713円/kg（公式実績）",
+          "perFishEstimate": "中値：4,478円/kg（公式実績）",
           "sizeBreakdown": [],
-          "supplyTrend": "abundant",
-          "supplyLabel": "まとまった入荷",
+          "supplyTrend": "stable",
+          "supplyLabel": "公式実績あり",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市場・福岡中央魚市場 公式卸売結果（2026-12-05・中値2,713円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市場・福岡中央魚市場 公式卸売結果（2026-12-07・中値4,478円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場・福岡中央魚市場 公式CSV"
         },
         {
           "fish": "真サバ・ゴマサバ",
           "category": "青魚",
-          "origin": "大分県・対馬・長崎県",
-          "quantity": "1,031kg（公式卸売実績）",
-          "priceRange": "200〜5,500円/kg",
-          "priceLow": 200,
-          "priceMid": 2236,
-          "priceHigh": 5500,
+          "origin": "大分県・対馬",
+          "quantity": "1,108kg（公式卸売実績）",
+          "priceRange": "214〜5,000円/kg",
+          "priceLow": 214,
+          "priceMid": 2066,
+          "priceHigh": 5000,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：2,236円/kg（公式実績）",
+          "perFishEstimate": "中値：2,066円/kg（公式実績）",
           "sizeBreakdown": [],
           "supplyTrend": "abundant",
           "supplyLabel": "まとまった入荷",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市場・福岡中央魚市場 公式卸売結果（2026-12-05・中値2,236円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市場・福岡中央魚市場 公式卸売結果（2026-12-07・中値2,066円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場・福岡中央魚市場 公式CSV"
         },
         {
           "fish": "真アジ",
           "category": "青魚",
-          "origin": "福岡県・対馬・長崎県",
-          "quantity": "3,726kg（公式卸売実績）",
-          "priceRange": "75〜3,000円/kg",
-          "priceLow": 75,
-          "priceMid": 618,
+          "origin": "福岡県・長崎県・対馬",
+          "quantity": "2,899kg（公式卸売実績）",
+          "priceRange": "62〜3,000円/kg",
+          "priceLow": 62,
+          "priceMid": 830,
           "priceHigh": 3000,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：618円/kg（公式実績）",
+          "perFishEstimate": "中値：830円/kg（公式実績）",
           "sizeBreakdown": [],
           "supplyTrend": "abundant",
           "supplyLabel": "まとまった入荷",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市場・福岡中央魚市場 公式卸売結果（2026-12-05・中値618円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市場・福岡中央魚市場 公式卸売結果（2026-12-07・中値830円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場・福岡中央魚市場 公式CSV"
         },
         {
@@ -747,81 +752,81 @@ window.MARKET_RADAR_DATA = {
           "category": "青物",
           "origin": "産地対馬外",
           "quantity": "2便実績（5kg以上, 3〜4kg, 3kg未満）",
-          "priceRange": "400〜850円/kg",
-          "priceLow": 400,
-          "priceMid": 600,
-          "priceHigh": 850,
+          "priceRange": "350〜900円/kg",
+          "priceLow": 350,
+          "priceMid": 575,
+          "priceHigh": 900,
           "unit": "円/kg",
           "sizeSpec": "5kg以上 / 3〜4kg / 3kg未満",
-          "perFishEstimate": "1尾目安：約2,000〜4,250円+（5kg以上基準）",
+          "perFishEstimate": "1尾目安：約2,000〜4,500円+（5kg以上基準）",
           "sizeBreakdown": [
             {
               "size": "5kg以上",
-              "price": "400〜850円/kg",
-              "perUnit": "約2,000〜4,250円+/尾"
+              "price": "400〜900円/kg",
+              "perUnit": "約2,000〜4,500円+/尾"
             },
             {
               "size": "3〜4kg",
-              "price": "400〜800円/kg",
-              "perUnit": "約1,200〜3,200円/尾"
+              "price": "400〜750円/kg",
+              "perUnit": "約1,200〜3,000円/尾"
             },
             {
               "size": "3kg未満",
-              "price": "400〜750円/kg",
-              "perUnit": "上限約2,250円/尾（3kg未満）"
+              "price": "350〜650円/kg",
+              "perUnit": "上限約1,950円/尾（3kg未満）"
             }
           ],
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地対馬外）実取引相場（中値600円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地対馬外）実取引相場（中値575円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
           "fish": "ブリ",
           "category": "青物",
           "origin": "産地対馬外",
-          "quantity": "2便実績（12kg, 9kg, 8kg）",
-          "priceRange": "400〜2,200円/kg",
-          "priceLow": 400,
-          "priceMid": 1033,
-          "priceHigh": 2200,
+          "quantity": "2便実績（10kg, 9kg, 8kg）",
+          "priceRange": "500〜1,800円/kg",
+          "priceLow": 500,
+          "priceMid": 914,
+          "priceHigh": 1800,
           "unit": "円/kg",
-          "sizeSpec": "12kg / 9kg / 8kg 〜 2尾入（計6規格）",
-          "perFishEstimate": "1尾目安：約12,000〜15,600円（12kg基準）",
+          "sizeSpec": "10kg / 9kg / 8kg 〜 2尾入（計6規格）",
+          "perFishEstimate": "1尾目安：約7,000〜15,000円（10kg基準）",
           "sizeBreakdown": [
             {
-              "size": "12kg",
-              "price": "1,000〜1,300円/kg",
-              "perUnit": "約12,000〜15,600円/尾"
+              "size": "10kg",
+              "price": "700〜1,500円/kg",
+              "perUnit": "約7,000〜15,000円/尾"
             },
             {
               "size": "9kg",
-              "price": "900〜2,200円/kg",
-              "perUnit": "約8,100〜19,800円/尾"
+              "price": "700〜1,200円/kg",
+              "perUnit": "約6,300〜10,800円/尾"
             },
             {
               "size": "8kg",
-              "price": "800〜2,000円/kg",
-              "perUnit": "約6,400〜16,000円/尾"
+              "price": "700〜1,800円/kg",
+              "perUnit": "約5,600〜14,400円/尾"
             },
             {
               "size": "7kg",
-              "price": "700〜1,300円/kg",
-              "perUnit": "約4,900〜9,100円/尾"
+              "price": "700〜1,200円/kg",
+              "perUnit": "約4,900〜8,400円/尾"
             },
             {
               "size": "2尾入",
-              "price": "400〜600円/kg",
+              "price": "500〜750円/kg",
               "perUnit": ""
             }
           ],
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地対馬外）実取引相場（中値1,033円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地対馬外）実取引相場（中値914円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -829,30 +834,30 @@ window.MARKET_RADAR_DATA = {
           "category": "青物",
           "origin": "産地対馬外",
           "quantity": "2便実績（2尾入, 3〜4尾入）",
-          "priceRange": "400〜700円/kg",
+          "priceRange": "400〜630円/kg",
           "priceLow": 400,
-          "priceMid": 525,
-          "priceHigh": 700,
+          "priceMid": 515,
+          "priceHigh": 630,
           "unit": "円/kg",
           "sizeSpec": "2尾入 / 3〜4尾入",
-          "perFishEstimate": "中値：525円/kg",
+          "perFishEstimate": "中値：515円/kg",
           "sizeBreakdown": [
             {
               "size": "2尾入",
-              "price": "400〜600円/kg",
+              "price": "400〜630円/kg",
               "perUnit": ""
             },
             {
               "size": "3〜4尾入",
-              "price": "400〜700円/kg",
+              "price": "400〜630円/kg",
               "perUnit": ""
             }
           ],
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地対馬外）実取引相場（中値525円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地対馬外）実取引相場（中値515円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -862,43 +867,43 @@ window.MARKET_RADAR_DATA = {
           "quantity": "2便実績（9〜10kg, 8kg, 7kg）",
           "priceRange": "400〜1,500円/kg",
           "priceLow": 400,
-          "priceMid": 956,
+          "priceMid": 856,
           "priceHigh": 1500,
           "unit": "円/kg",
           "sizeSpec": "9〜10kg / 8kg / 7kg 〜 2kg（計9規格）",
-          "perFishEstimate": "1尾目安：約10,800〜15,000円（9〜10kg基準）",
+          "perFishEstimate": "1尾目安：約9,000〜15,000円（9〜10kg基準）",
           "sizeBreakdown": [
             {
               "size": "9〜10kg",
-              "price": "1,200〜1,500円/kg",
-              "perUnit": "約10,800〜15,000円/尾"
+              "price": "1,000〜1,500円/kg",
+              "perUnit": "約9,000〜15,000円/尾"
             },
             {
               "size": "8kg",
-              "price": "1,200〜1,500円/kg",
-              "perUnit": "約9,600〜12,000円/尾"
+              "price": "1,000〜1,400円/kg",
+              "perUnit": "約8,000〜11,200円/尾"
             },
             {
               "size": "7kg",
-              "price": "1,000〜1,300円/kg",
-              "perUnit": "約7,000〜9,100円/尾"
+              "price": "900〜1,130円/kg",
+              "perUnit": "約6,300〜7,900円/尾"
             },
             {
               "size": "6kg",
-              "price": "900〜1,100円/kg",
-              "perUnit": "約5,400〜6,600円/尾"
+              "price": "800〜1,000円/kg",
+              "perUnit": "約4,800〜6,000円/尾"
             },
             {
               "size": "2kg",
-              "price": "400〜630円/kg",
-              "perUnit": "約800〜1,250円/尾"
+              "price": "400〜500円/kg",
+              "perUnit": "約800〜1,000円/尾"
             }
           ],
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地対馬外）実取引相場（中値956円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地対馬外）実取引相場（中値856円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -906,19 +911,19 @@ window.MARKET_RADAR_DATA = {
           "category": "マグロ",
           "origin": "産地対馬外",
           "quantity": "2便実績",
-          "priceRange": "400〜800円/kg",
-          "priceLow": 400,
-          "priceMid": 600,
-          "priceHigh": 800,
+          "priceRange": "300〜1,000円/kg",
+          "priceLow": 300,
+          "priceMid": 650,
+          "priceHigh": 1000,
           "unit": "円/kg",
           "sizeSpec": "2便規格混み（実取引）",
-          "perFishEstimate": "中値：600円/kg",
+          "perFishEstimate": "中値：650円/kg",
           "sizeBreakdown": [],
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地対馬外）実取引相場（中値600円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地対馬外）実取引相場（中値650円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -937,44 +942,89 @@ window.MARKET_RADAR_DATA = {
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地対馬外）実取引相場（中値600円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地対馬外）実取引相場（中値600円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
-          "fish": "ハガツオ（釣物・大箱）",
+          "fish": "ハガツオ",
           "category": "鮮魚",
           "origin": "産地対馬外",
-          "quantity": "2便実績（3尾入/箱, 4尾入/箱, 5〜6尾入/箱）",
-          "priceRange": "2,000〜8,000円/箱",
+          "quantity": "2便実績（（釣物）3尾入/箱, （大箱）4尾入/箱, 5尾入/箱）",
+          "priceRange": "2,000〜9,000円/箱",
           "priceLow": 2000,
-          "priceMid": 3000,
-          "priceHigh": 8000,
+          "priceMid": 2825,
+          "priceHigh": 9000,
           "unit": "円/箱",
-          "sizeSpec": "3尾入/箱 / 4尾入/箱 / 5〜6尾入/箱",
-          "perFishEstimate": "1尾目安：約670〜2,650円（3尾入/箱基準）",
+          "sizeSpec": "（釣物）3尾入/箱 / （大箱）4尾入/箱 / 5尾入/箱 / 6尾入/箱",
+          "perFishEstimate": "1尾目安：約670〜3,000円（釣物3尾入/箱基準）",
           "sizeBreakdown": [
             {
-              "size": "3尾入/箱",
-              "price": "2,000〜8,000円/箱",
-              "perUnit": "約670〜2,650円/尾"
+              "size": "（釣物）3尾入/箱",
+              "price": "2,000〜9,000円/箱",
+              "perUnit": "約670〜3,000円/尾"
             },
             {
-              "size": "4尾入/箱",
-              "price": "2,000〜4,000円/箱",
-              "perUnit": "約500〜1,000円/尾"
+              "size": "（大箱）4尾入/箱",
+              "price": "2,000〜4,500円/箱",
+              "perUnit": "約500〜1,100円/尾"
             },
             {
-              "size": "5〜6尾入/箱",
-              "price": "2,000〜4,000円/箱",
-              "perUnit": "約330〜800円/尾"
+              "size": "5尾入/箱",
+              "price": "2,000〜3,800円/箱",
+              "perUnit": "約400〜760円/尾"
+            },
+            {
+              "size": "6尾入/箱",
+              "price": "2,000〜3,500円/箱",
+              "perUnit": "約330〜580円/尾"
             }
           ],
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地対馬外）実取引相場（中値3,000円/箱）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地対馬外）実取引相場（中値2,825円/箱）。",
+          "dataDate": "2026-12-07",
+          "sourceName": "福岡魚市場2便（対馬漁業無線局）"
+        },
+        {
+          "fish": "マナガツオ",
+          "category": "鮮魚",
+          "origin": "各地",
+          "quantity": "2便実績",
+          "priceRange": "1,300〜6,300円/kg",
+          "priceLow": 1300,
+          "priceMid": 3800,
+          "priceHigh": 6300,
+          "unit": "円/kg",
+          "sizeSpec": "2便規格混み（実取引）",
+          "perFishEstimate": "中値：3,800円/kg",
+          "sizeBreakdown": [],
+          "supplyTrend": "stable",
+          "supplyLabel": "入荷中",
+          "isFineAtlasFocus": false,
+          "note": "福岡魚市2便（2026-12-07・各地）実取引相場（中値3,800円/kg）。",
+          "dataDate": "2026-12-07",
+          "sourceName": "福岡魚市場2便（対馬漁業無線局）"
+        },
+        {
+          "fish": "コシナガ",
+          "category": "マグロ",
+          "origin": "壱岐他",
+          "quantity": "2便実績",
+          "priceRange": "500〜1,300円/kg",
+          "priceLow": 500,
+          "priceMid": 700,
+          "priceHigh": 1300,
+          "unit": "円/kg",
+          "sizeSpec": "2便規格混み（実取引）",
+          "perFishEstimate": "中値：700円/kg",
+          "sizeBreakdown": [],
+          "supplyTrend": "stable",
+          "supplyLabel": "入荷中",
+          "isFineAtlasFocus": false,
+          "note": "福岡魚市2便（2026-12-07・壱岐他）実取引相場（中値700円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -982,19 +1032,19 @@ window.MARKET_RADAR_DATA = {
           "category": "白身・近海",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "300〜1,200円/kg",
-          "priceLow": 300,
-          "priceMid": 750,
-          "priceHigh": 1200,
+          "priceRange": "200〜1,000円/kg",
+          "priceLow": 200,
+          "priceMid": 600,
+          "priceHigh": 1000,
           "unit": "円/kg",
           "sizeSpec": "2便規格混み（実取引）",
-          "perFishEstimate": "中値：750円/kg",
+          "perFishEstimate": "中値：600円/kg",
           "sizeBreakdown": [],
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地長崎外）実取引相場（中値750円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地長崎外）実取引相場（中値600円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -1002,19 +1052,19 @@ window.MARKET_RADAR_DATA = {
           "category": "鮮魚",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "400〜1,600円/kg",
+          "priceRange": "400〜2,000円/kg",
           "priceLow": 400,
-          "priceMid": 1000,
-          "priceHigh": 1600,
+          "priceMid": 1200,
+          "priceHigh": 2000,
           "unit": "円/kg",
           "sizeSpec": "2便規格混み（実取引）",
-          "perFishEstimate": "中値：1,000円/kg",
+          "perFishEstimate": "中値：1,200円/kg",
           "sizeBreakdown": [],
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": false,
-          "note": "福岡魚市2便（2026-12-05・産地長崎外）実取引相場（中値1,000円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地長崎外）実取引相場（中値1,200円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -1022,19 +1072,19 @@ window.MARKET_RADAR_DATA = {
           "category": "鮮魚",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "500〜1,300円/kg",
-          "priceLow": 500,
-          "priceMid": 900,
-          "priceHigh": 1300,
+          "priceRange": "400〜1,200円/kg",
+          "priceLow": 400,
+          "priceMid": 800,
+          "priceHigh": 1200,
           "unit": "円/kg",
           "sizeSpec": "2便規格混み（実取引）",
-          "perFishEstimate": "中値：900円/kg",
+          "perFishEstimate": "中値：800円/kg",
           "sizeBreakdown": [],
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": false,
-          "note": "福岡魚市2便（2026-12-05・産地長崎外）実取引相場（中値900円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地長崎外）実取引相場（中値800円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -1042,39 +1092,19 @@ window.MARKET_RADAR_DATA = {
           "category": "白身・近海",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "400〜3,500円/kg",
+          "priceRange": "400〜3,300円/kg",
           "priceLow": 400,
-          "priceMid": 1950,
-          "priceHigh": 3500,
+          "priceMid": 1850,
+          "priceHigh": 3300,
           "unit": "円/kg",
           "sizeSpec": "2便規格混み（実取引）",
-          "perFishEstimate": "中値：1,950円/kg",
+          "perFishEstimate": "中値：1,850円/kg",
           "sizeBreakdown": [],
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": false,
-          "note": "福岡魚市2便（2026-12-05・産地長崎外）実取引相場（中値1,950円/kg）。",
-          "dataDate": "2026-12-05",
-          "sourceName": "福岡魚市場2便（対馬漁業無線局）"
-        },
-        {
-          "fish": "金時",
-          "category": "鮮魚",
-          "origin": "産地長崎外",
-          "quantity": "2便実績",
-          "priceRange": "1,000〜2,000円/kg",
-          "priceLow": 1000,
-          "priceMid": 1500,
-          "priceHigh": 2000,
-          "unit": "円/kg",
-          "sizeSpec": "2便規格混み（実取引）",
-          "perFishEstimate": "中値：1,500円/kg",
-          "sizeBreakdown": [],
-          "supplyTrend": "stable",
-          "supplyLabel": "入荷中",
-          "isFineAtlasFocus": false,
-          "note": "福岡魚市2便（2026-12-05・産地長崎外）実取引相場（中値1,500円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地長崎外）実取引相場（中値1,850円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -1082,19 +1112,19 @@ window.MARKET_RADAR_DATA = {
           "category": "鮮魚",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "200〜600円/kg",
+          "priceRange": "200〜550円/kg",
           "priceLow": 200,
-          "priceMid": 400,
-          "priceHigh": 600,
+          "priceMid": 375,
+          "priceHigh": 550,
           "unit": "円/kg",
           "sizeSpec": "2便規格混み（実取引）",
-          "perFishEstimate": "中値：400円/kg",
+          "perFishEstimate": "中値：375円/kg",
           "sizeBreakdown": [],
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": false,
-          "note": "福岡魚市2便（2026-12-05・産地長崎外）実取引相場（中値400円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地長崎外）実取引相場（中値375円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -1102,19 +1132,19 @@ window.MARKET_RADAR_DATA = {
           "category": "旬魚・回遊",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "200〜600円/kg",
-          "priceLow": 200,
-          "priceMid": 400,
+          "priceRange": "300〜600円/kg",
+          "priceLow": 300,
+          "priceMid": 450,
           "priceHigh": 600,
           "unit": "円/kg",
           "sizeSpec": "2便規格混み（実取引）",
-          "perFishEstimate": "中値：400円/kg",
+          "perFishEstimate": "中値：450円/kg",
           "sizeBreakdown": [],
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地長崎外）実取引相場（中値400円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地長崎外）実取引相場（中値450円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -1122,39 +1152,19 @@ window.MARKET_RADAR_DATA = {
           "category": "高級根魚",
           "origin": "産地長崎外",
           "quantity": "2便実績",
-          "priceRange": "2,000〜4,600円/kg",
-          "priceLow": 2000,
-          "priceMid": 3300,
-          "priceHigh": 4600,
+          "priceRange": "2,500〜4,500円/kg",
+          "priceLow": 2500,
+          "priceMid": 3500,
+          "priceHigh": 4500,
           "unit": "円/kg",
           "sizeSpec": "2便規格混み（実取引）",
-          "perFishEstimate": "中値：3,300円/kg",
+          "perFishEstimate": "中値：3,500円/kg",
           "sizeBreakdown": [],
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地長崎外）実取引相場（中値3,300円/kg）。",
-          "dataDate": "2026-12-05",
-          "sourceName": "福岡魚市場2便（対馬漁業無線局）"
-        },
-        {
-          "fish": "アコ",
-          "category": "高級根魚",
-          "origin": "産地長崎外",
-          "quantity": "2便実績",
-          "priceRange": "600〜2,800円/kg",
-          "priceLow": 600,
-          "priceMid": 1700,
-          "priceHigh": 2800,
-          "unit": "円/kg",
-          "sizeSpec": "2便規格混み（実取引）",
-          "perFishEstimate": "中値：1,700円/kg",
-          "sizeBreakdown": [],
-          "supplyTrend": "stable",
-          "supplyLabel": "入荷中",
-          "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地長崎外）実取引相場（中値1,700円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地長崎外）実取引相場（中値3,500円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         }
       ],
@@ -1163,25 +1173,25 @@ window.MARKET_RADAR_DATA = {
           "name": "福岡魚市場 入荷状況報告書一覧（11/27PDF公開）",
           "url": "https://www.fukuuo.co.jp/report/",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "福岡魚市場 市況速報一覧（11/26PDF公開）",
           "url": "https://www.fukuuo.co.jp/bulletin/",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "福岡魚市場・福岡中央魚市場 卸売結果公式CSV",
           "url": "https://nagahamafish.sub.jp/market-release/chuuou/orosikekka.html",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "福岡魚市2便 リアルタイム相場（対馬漁業無線局）",
           "url": "http://tusimamusenn.blog85.fc2.com/?pc",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         }
       ]
     },
@@ -1307,162 +1317,162 @@ window.MARKET_RADAR_DATA = {
           "fish": "甘鯛（アマダイ）",
           "category": "高級魚・主力",
           "origin": "長崎県・対馬",
-          "quantity": "36kg（福岡中央魚市場実績）",
-          "priceRange": "750〜8,000円/kg",
-          "priceLow": 750,
-          "priceMid": 5233,
-          "priceHigh": 8000,
+          "quantity": "76kg（福岡中央魚市場実績）",
+          "priceRange": "625〜7,000円/kg",
+          "priceLow": 625,
+          "priceMid": 2903,
+          "priceHigh": 7000,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：5,233円/kg（公式実績）",
+          "perFishEstimate": "中値：2,903円/kg（公式実績）",
           "sizeBreakdown": [],
           "supplyTrend": "stable",
           "supplyLabel": "対馬産確認",
           "isFineAtlasFocus": true,
-          "note": "福岡中央魚市場 卸売結果公式CSV（2026-12-05）で対馬産を確認（中値5,233円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡中央魚市場 卸売結果公式CSV（2026-12-07）で対馬産を確認（中値2,903円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡中央魚市場 公式卸売結果CSV"
         },
         {
           "fish": "ヤリイカ（槍・剣先系）",
           "category": "イカ・タコ",
-          "origin": "福岡県・対馬・長崎県",
-          "quantity": "982kg（福岡魚市場・福岡中央魚市場実績）",
-          "priceRange": "50〜9,625円/kg",
-          "priceLow": 50,
-          "priceMid": 3408,
-          "priceHigh": 9625,
+          "origin": "対馬沖・対馬・長崎県",
+          "quantity": "1,774kg（福岡魚市場・福岡中央魚市場実績）",
+          "priceRange": "250〜7,750円/kg",
+          "priceLow": 250,
+          "priceMid": 3144,
+          "priceHigh": 7750,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：3,408円/kg（公式実績）",
+          "perFishEstimate": "中値：3,144円/kg（公式実績）",
           "sizeBreakdown": [],
           "supplyTrend": "abundant",
           "supplyLabel": "対馬産確認",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市場・福岡中央魚市場 卸売結果公式CSV（2026-12-05）で対馬産を確認（中値3,408円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市場・福岡中央魚市場 卸売結果公式CSV（2026-12-07）で対馬産を確認（中値3,144円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場・福岡中央魚市場 公式卸売結果CSV"
         },
         {
           "fish": "対馬産 真サバ・ゴマサバ",
           "category": "青魚",
           "origin": "大分県・対馬",
-          "quantity": "762kg（福岡魚市場実績）",
-          "priceRange": "333〜5,500円/kg",
-          "priceLow": 333,
-          "priceMid": 3376,
-          "priceHigh": 5500,
+          "quantity": "1,108kg（福岡魚市場・福岡中央魚市場実績）",
+          "priceRange": "214〜5,000円/kg",
+          "priceLow": 214,
+          "priceMid": 2066,
+          "priceHigh": 5000,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：3,376円/kg（公式実績）",
+          "perFishEstimate": "中値：2,066円/kg（公式実績）",
           "sizeBreakdown": [],
           "supplyTrend": "abundant",
           "supplyLabel": "対馬産確認",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市場 卸売結果公式CSV（2026-12-05）で対馬産を確認（中値3,376円/kg）。",
-          "dataDate": "2026-12-05",
-          "sourceName": "福岡魚市場 公式卸売結果CSV"
+          "note": "福岡魚市場・福岡中央魚市場 卸売結果公式CSV（2026-12-07）で対馬産を確認（中値2,066円/kg）。",
+          "dataDate": "2026-12-07",
+          "sourceName": "福岡魚市場・福岡中央魚市場 公式卸売結果CSV"
         },
         {
           "fish": "対馬産 真アジ",
           "category": "青魚",
-          "origin": "福岡県・対馬・長崎県",
-          "quantity": "3,726kg（福岡魚市場・福岡中央魚市場実績）",
-          "priceRange": "75〜3,000円/kg",
-          "priceLow": 75,
-          "priceMid": 618,
-          "priceHigh": 3000,
+          "origin": "長崎県・対馬",
+          "quantity": "1,616kg（福岡中央魚市場実績）",
+          "priceRange": "100〜1,600円/kg",
+          "priceLow": 100,
+          "priceMid": 853,
+          "priceHigh": 1600,
           "unit": "円/kg",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：618円/kg（公式実績）",
+          "perFishEstimate": "中値：853円/kg（公式実績）",
           "sizeBreakdown": [],
           "supplyTrend": "abundant",
           "supplyLabel": "対馬産確認",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市場・福岡中央魚市場 卸売結果公式CSV（2026-12-05）で対馬産を確認（中値618円/kg）。",
-          "dataDate": "2026-12-05",
-          "sourceName": "福岡魚市場・福岡中央魚市場 公式卸売結果CSV"
+          "note": "福岡中央魚市場 卸売結果公式CSV（2026-12-07）で対馬産を確認（中値853円/kg）。",
+          "dataDate": "2026-12-07",
+          "sourceName": "福岡中央魚市場 公式卸売結果CSV"
         },
         {
           "fish": "ヒラス",
           "category": "青物",
           "origin": "産地対馬外",
           "quantity": "2便実績（5kg以上, 3〜4kg, 3kg未満）",
-          "priceRange": "400〜850円/kg",
-          "priceLow": 400,
-          "priceMid": 600,
-          "priceHigh": 850,
+          "priceRange": "350〜900円/kg",
+          "priceLow": 350,
+          "priceMid": 575,
+          "priceHigh": 900,
           "unit": "円/kg",
           "sizeSpec": "5kg以上 / 3〜4kg / 3kg未満",
-          "perFishEstimate": "1尾目安：約2,000〜4,250円+（5kg以上基準）",
+          "perFishEstimate": "1尾目安：約2,000〜4,500円+（5kg以上基準）",
           "sizeBreakdown": [
             {
               "size": "5kg以上",
-              "price": "400〜850円/kg",
-              "perUnit": "約2,000〜4,250円+/尾"
+              "price": "400〜900円/kg",
+              "perUnit": "約2,000〜4,500円+/尾"
             },
             {
               "size": "3〜4kg",
-              "price": "400〜800円/kg",
-              "perUnit": "約1,200〜3,200円/尾"
+              "price": "400〜750円/kg",
+              "perUnit": "約1,200〜3,000円/尾"
             },
             {
               "size": "3kg未満",
-              "price": "400〜750円/kg",
-              "perUnit": "上限約2,250円/尾（3kg未満）"
+              "price": "350〜650円/kg",
+              "perUnit": "上限約1,950円/尾（3kg未満）"
             }
           ],
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地対馬外）実取引相場（中値600円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地対馬外）実取引相場（中値575円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
           "fish": "ブリ",
           "category": "青物",
           "origin": "産地対馬外",
-          "quantity": "2便実績（12kg, 9kg, 8kg）",
-          "priceRange": "400〜2,200円/kg",
-          "priceLow": 400,
-          "priceMid": 1033,
-          "priceHigh": 2200,
+          "quantity": "2便実績（10kg, 9kg, 8kg）",
+          "priceRange": "500〜1,800円/kg",
+          "priceLow": 500,
+          "priceMid": 914,
+          "priceHigh": 1800,
           "unit": "円/kg",
-          "sizeSpec": "12kg / 9kg / 8kg 〜 2尾入（計6規格）",
-          "perFishEstimate": "1尾目安：約12,000〜15,600円（12kg基準）",
+          "sizeSpec": "10kg / 9kg / 8kg 〜 2尾入（計6規格）",
+          "perFishEstimate": "1尾目安：約7,000〜15,000円（10kg基準）",
           "sizeBreakdown": [
             {
-              "size": "12kg",
-              "price": "1,000〜1,300円/kg",
-              "perUnit": "約12,000〜15,600円/尾"
+              "size": "10kg",
+              "price": "700〜1,500円/kg",
+              "perUnit": "約7,000〜15,000円/尾"
             },
             {
               "size": "9kg",
-              "price": "900〜2,200円/kg",
-              "perUnit": "約8,100〜19,800円/尾"
+              "price": "700〜1,200円/kg",
+              "perUnit": "約6,300〜10,800円/尾"
             },
             {
               "size": "8kg",
-              "price": "800〜2,000円/kg",
-              "perUnit": "約6,400〜16,000円/尾"
+              "price": "700〜1,800円/kg",
+              "perUnit": "約5,600〜14,400円/尾"
             },
             {
               "size": "7kg",
-              "price": "700〜1,300円/kg",
-              "perUnit": "約4,900〜9,100円/尾"
+              "price": "700〜1,200円/kg",
+              "perUnit": "約4,900〜8,400円/尾"
             },
             {
               "size": "2尾入",
-              "price": "400〜600円/kg",
+              "price": "500〜750円/kg",
               "perUnit": ""
             }
           ],
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地対馬外）実取引相場（中値1,033円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地対馬外）実取引相場（中値914円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -1470,30 +1480,30 @@ window.MARKET_RADAR_DATA = {
           "category": "青物",
           "origin": "産地対馬外",
           "quantity": "2便実績（2尾入, 3〜4尾入）",
-          "priceRange": "400〜700円/kg",
+          "priceRange": "400〜630円/kg",
           "priceLow": 400,
-          "priceMid": 525,
-          "priceHigh": 700,
+          "priceMid": 515,
+          "priceHigh": 630,
           "unit": "円/kg",
           "sizeSpec": "2尾入 / 3〜4尾入",
-          "perFishEstimate": "中値：525円/kg",
+          "perFishEstimate": "中値：515円/kg",
           "sizeBreakdown": [
             {
               "size": "2尾入",
-              "price": "400〜600円/kg",
+              "price": "400〜630円/kg",
               "perUnit": ""
             },
             {
               "size": "3〜4尾入",
-              "price": "400〜700円/kg",
+              "price": "400〜630円/kg",
               "perUnit": ""
             }
           ],
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地対馬外）実取引相場（中値525円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地対馬外）実取引相場（中値515円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -1503,43 +1513,43 @@ window.MARKET_RADAR_DATA = {
           "quantity": "2便実績（9〜10kg, 8kg, 7kg）",
           "priceRange": "400〜1,500円/kg",
           "priceLow": 400,
-          "priceMid": 956,
+          "priceMid": 856,
           "priceHigh": 1500,
           "unit": "円/kg",
           "sizeSpec": "9〜10kg / 8kg / 7kg 〜 2kg（計9規格）",
-          "perFishEstimate": "1尾目安：約10,800〜15,000円（9〜10kg基準）",
+          "perFishEstimate": "1尾目安：約9,000〜15,000円（9〜10kg基準）",
           "sizeBreakdown": [
             {
               "size": "9〜10kg",
-              "price": "1,200〜1,500円/kg",
-              "perUnit": "約10,800〜15,000円/尾"
+              "price": "1,000〜1,500円/kg",
+              "perUnit": "約9,000〜15,000円/尾"
             },
             {
               "size": "8kg",
-              "price": "1,200〜1,500円/kg",
-              "perUnit": "約9,600〜12,000円/尾"
+              "price": "1,000〜1,400円/kg",
+              "perUnit": "約8,000〜11,200円/尾"
             },
             {
               "size": "7kg",
-              "price": "1,000〜1,300円/kg",
-              "perUnit": "約7,000〜9,100円/尾"
+              "price": "900〜1,130円/kg",
+              "perUnit": "約6,300〜7,900円/尾"
             },
             {
               "size": "6kg",
-              "price": "900〜1,100円/kg",
-              "perUnit": "約5,400〜6,600円/尾"
+              "price": "800〜1,000円/kg",
+              "perUnit": "約4,800〜6,000円/尾"
             },
             {
               "size": "2kg",
-              "price": "400〜630円/kg",
-              "perUnit": "約800〜1,250円/尾"
+              "price": "400〜500円/kg",
+              "perUnit": "約800〜1,000円/尾"
             }
           ],
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地対馬外）実取引相場（中値956円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地対馬外）実取引相場（中値856円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -1547,19 +1557,19 @@ window.MARKET_RADAR_DATA = {
           "category": "マグロ",
           "origin": "産地対馬外",
           "quantity": "2便実績",
-          "priceRange": "400〜800円/kg",
-          "priceLow": 400,
-          "priceMid": 600,
-          "priceHigh": 800,
+          "priceRange": "300〜1,000円/kg",
+          "priceLow": 300,
+          "priceMid": 650,
+          "priceHigh": 1000,
           "unit": "円/kg",
           "sizeSpec": "2便規格混み（実取引）",
-          "perFishEstimate": "中値：600円/kg",
+          "perFishEstimate": "中値：650円/kg",
           "sizeBreakdown": [],
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地対馬外）実取引相場（中値600円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地対馬外）実取引相場（中値650円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
@@ -1578,44 +1588,49 @@ window.MARKET_RADAR_DATA = {
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地対馬外）実取引相場（中値600円/kg）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地対馬外）実取引相場（中値600円/kg）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         },
         {
-          "fish": "ハガツオ（釣物・大箱）",
+          "fish": "ハガツオ",
           "category": "鮮魚",
           "origin": "産地対馬外",
-          "quantity": "2便実績（3尾入/箱, 4尾入/箱, 5〜6尾入/箱）",
-          "priceRange": "2,000〜8,000円/箱",
+          "quantity": "2便実績（（釣物）3尾入/箱, （大箱）4尾入/箱, 5尾入/箱）",
+          "priceRange": "2,000〜9,000円/箱",
           "priceLow": 2000,
-          "priceMid": 3000,
-          "priceHigh": 8000,
+          "priceMid": 2825,
+          "priceHigh": 9000,
           "unit": "円/箱",
-          "sizeSpec": "3尾入/箱 / 4尾入/箱 / 5〜6尾入/箱",
-          "perFishEstimate": "1尾目安：約670〜2,650円（3尾入/箱基準）",
+          "sizeSpec": "（釣物）3尾入/箱 / （大箱）4尾入/箱 / 5尾入/箱 / 6尾入/箱",
+          "perFishEstimate": "1尾目安：約670〜3,000円（釣物3尾入/箱基準）",
           "sizeBreakdown": [
             {
-              "size": "3尾入/箱",
-              "price": "2,000〜8,000円/箱",
-              "perUnit": "約670〜2,650円/尾"
+              "size": "（釣物）3尾入/箱",
+              "price": "2,000〜9,000円/箱",
+              "perUnit": "約670〜3,000円/尾"
             },
             {
-              "size": "4尾入/箱",
-              "price": "2,000〜4,000円/箱",
-              "perUnit": "約500〜1,000円/尾"
+              "size": "（大箱）4尾入/箱",
+              "price": "2,000〜4,500円/箱",
+              "perUnit": "約500〜1,100円/尾"
             },
             {
-              "size": "5〜6尾入/箱",
-              "price": "2,000〜4,000円/箱",
-              "perUnit": "約330〜800円/尾"
+              "size": "5尾入/箱",
+              "price": "2,000〜3,800円/箱",
+              "perUnit": "約400〜760円/尾"
+            },
+            {
+              "size": "6尾入/箱",
+              "price": "2,000〜3,500円/箱",
+              "perUnit": "約330〜580円/尾"
             }
           ],
           "supplyTrend": "abundant",
           "supplyLabel": "サイズ豊富",
           "isFineAtlasFocus": true,
-          "note": "福岡魚市2便（2026-12-05・産地対馬外）実取引相場（中値3,000円/箱）。",
-          "dataDate": "2026-12-05",
+          "note": "福岡魚市2便（2026-12-07・産地対馬外）実取引相場（中値2,825円/箱）。",
+          "dataDate": "2026-12-07",
           "sourceName": "福岡魚市場2便（対馬漁業無線局）"
         }
       ],
@@ -1624,19 +1639,19 @@ window.MARKET_RADAR_DATA = {
           "name": "対馬漁業無線局（福岡2便・1便・名古屋市況）",
           "url": "http://tusimamusenn.blog85.fc2.com/?pc",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "長崎魚市 鮮魚速報（当日朝リアルタイムPDF）",
           "url": "https://sys.nagasaki-uo.co.jp/",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "水産庁委託 本日の水揚げ情報（JAFIC）",
           "url": "https://www.market.jafic.or.jp/today.htm",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         }
       ]
     },
@@ -2351,25 +2366,25 @@ window.MARKET_RADAR_DATA = {
           "name": "株式会社うおいち 商品情報（大阪本場最大手卸）",
           "url": "https://www.uoichi.co.jp/products_strategy_allview.html",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "大阪市中央卸売市場 市況情報（現在メンテ停止中）",
           "url": "https://www.city.osaka.lg.jp/shijo/page/0000689964.html",
           "status": "maintenance",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "大阪府中央卸売市場（茨木）日報",
           "url": "https://osakafu-ichiba.jp/statistics/index.cgi?key=55",
           "status": "delayed",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "大阪湾・明石海峡リアルタイム海況（釣割・海蓮丸等）",
           "url": "https://www.chowari.jp/catcharea/?area=27&fish=316",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         }
       ]
     },
@@ -2833,31 +2848,31 @@ window.MARKET_RADAR_DATA = {
           "name": "京都府漁業協同組合（今日の漁模様）",
           "url": "http://ktgyokyo.jf-net.ne.jp/news/",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "舞鶴旬工房（舞鶴港直結・生魚入荷状況）",
           "url": "https://bellmart-iida.com/blog",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "京都高田商店（京都市中央卸売市場仲卸）",
           "url": "https://www.takada-shouten.jp/list.php?c_id=1",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "魚ポチ（京都舞鶴 産地直送おすすめ）",
           "url": "https://uopochi.jp/",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         },
         {
           "name": "京都市中央卸売市場 第一市場（公式月報統計・2026年9月）",
           "url": "https://www.city.kyoto.lg.jp/sankan/page/0000358885.html",
           "status": "ok",
-          "checkedAt": "2026年12月7日(月) 13:26 JST"
+          "checkedAt": "2026年12月7日(月) 20:53 JST"
         }
       ]
     }
@@ -3062,6 +3077,26 @@ window.MARKET_RADAR_DATA = {
       },
       "nagasakiTotalTons": 102.9,
       "highlights": "2026-12-07（概況12/04） 豊洲市場：アジ（24.2t）・ブリ・ワラサ（15.7t）・サバ（14.0t）。主 2026-12-05 福岡（長浜）：公式卸売結果で甘鯛・穴子・ヤリイカ・真鯛ほか2便16品目の規格別実取引を確認。"
+    },
+    {
+      "date": "2026-12-07",
+      "label": "12/7(月)",
+      "toyosuTopTons": {
+        "アジ": 24.2,
+        "ブリ・ワラサ": 15.7,
+        "サバ": 14.0,
+        "カレイ": 11.0,
+        "ハマチ": 10.8,
+        "イワシ": 9.9
+      },
+      "fukuokaTsushimaPrices": {
+        "ヒラス(5kg超)": 900,
+        "ブリ": 1800,
+        "ヨコワ(7kg)": 856,
+        "アラ(クエ)": 4500
+      },
+      "nagasakiTotalTons": 102.9,
+      "highlights": "2026-12-07 豊洲市場：アジ（24.2t）・ブリ・ワラサ（15.7t）・サバ（14.0t）。主力高級魚（アマダイ 2026-12-07 福岡（長浜）：公式卸売結果で甘鯛・穴子・ヤリイカ・真鯛ほか2便25品目の規格別実取引を確認。"
     }
   ],
   "fetchLog": [
@@ -3070,112 +3105,112 @@ window.MARKET_RADAR_DATA = {
       "source": "Quickfish豊洲入荷番付（都日報準拠）",
       "status": "ok",
       "detail": "2026-12-07 予定数量トップ6取得（1位:アジ 24.2t）",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     },
     {
       "market": "tokyo",
       "source": "東京都中央卸売市場日報（豊洲・主力高級魚日別実績）",
       "status": "ok",
-      "detail": "2026-12-05 7品目（アマダイ・キンメダイ・活アナゴ・マダイ・ヤリイカ・生本マグロ・サワラ）の卸売数量・kg相場を取得",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "detail": "2026-12-07 7品目（アマダイ・キンメダイ・活アナゴ・マダイ・ヤリイカ・生本マグロ・サワラ）の卸売数量・kg相場を取得",
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     },
     {
       "market": "tokyo",
       "source": "豊洲市場ドットコム（仲卸サイズ・実売価格）",
       "status": "ok",
-      "detail": "のどぐろ鮮魚(27,000〜30,600円/kg相当)・旬魚108品目の規格・税込価格を取得",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "detail": "のどぐろ鮮魚(27,000〜30,600円/kg相当)・旬魚109品目の規格・税込価格を取得",
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     },
     {
       "market": "tokyo",
       "source": "日刊水産経済新聞 豊洲市場概況＋都日報単価",
       "status": "ok",
-      "detail": "2026-12-04 主要7魚種の概況＆日別卸値(円/kg)を取得",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "detail": "2026-12-07 主要7魚種の概況＆日別卸値(円/kg)を取得",
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     },
     {
       "market": "fukuoka",
       "source": "福岡魚市場・福岡中央魚市場 公式卸売結果CSV",
       "status": "ok",
-      "detail": "福岡魚市場(2026-12-05) / 福岡中央魚市場(2026-12-05) より重点8品目（甘鯛・穴子・ヤリイカ・真鯛・サワラ・天然・養殖フグ等）を取得",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "detail": "福岡魚市場(2026-12-07) / 福岡中央魚市場(2026-12-07) より重点8品目（甘鯛・穴子・ヤリイカ・真鯛・サワラ・天然・養殖フグ等）を取得",
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     },
     {
       "market": "fukuoka",
       "source": "対馬漁業無線局（福岡魚市2便）",
-      "status": "cached",
-      "detail": "取得スキップ（HTTPError）→前回確認データを保持",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "status": "ok",
+      "detail": "2026-12-07 25品目の規格別単価・1尾目安を取得",
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     },
     {
       "market": "fukuoka",
       "source": "福岡魚市場 入荷状況報告書PDF",
       "status": "cached",
       "detail": "取得スキップ（URLError）→公式CSVで補完中",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     },
     {
       "market": "tsushima",
       "source": "長崎魚市 鮮魚速報（ライブHTML）",
       "status": "ok",
       "detail": "2026-12-07 10:38現在 活魚・近海30品目（主力6種）を取得",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     },
     {
       "market": "tsushima",
       "source": "長崎魚市 鮮魚速報PDF",
       "status": "ok",
       "detail": "2026-12-07 合計102.9t・主力5品目（白アマダイ・のどぐろ・クエ・ミズイカ・真鯛等）を解析",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     },
     {
       "market": "tsushima",
       "source": "水産庁委託 JAFIC 本日の水揚げ情報",
       "status": "cached",
       "detail": "取得スキップ（URLError）",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     },
     {
       "market": "osaka",
       "source": "大阪市中央卸売市場 市況HP",
       "status": "maintenance",
       "detail": "大阪市中央卸売市場 市況HPは現在メンテ停止中（場内掲示のみ）→本場卸＆大阪湾速報で自動補完",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     },
     {
       "market": "osaka",
       "source": "株式会社うおいち（大阪本場最大手卸）",
       "status": "ok",
       "detail": "商品情報 2026年12月号 より規格×予想相場テーブル付きで17品目を更新",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     },
     {
       "market": "osaka",
       "source": "大阪本場 生鮮アナゴ市況（大阪市公表データ）",
       "status": "ok",
       "detail": "2026-10-22 実勢 254kg（市公表直近） / 810〜3,240円/kg を確認",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     },
     {
       "market": "kyoto",
       "source": "京都市中央卸売市場 第一市場（公式月報XLSX）",
       "status": "ok",
       "detail": "2026年9月 全国品目別産地別取扱高より11品目の京都地物・市場単価を取得",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     },
     {
       "market": "kyoto",
       "source": "舞鶴旬工房（舞鶴港直結・生魚入荷状況）",
       "status": "cached",
       "detail": "取得スキップ（HTTPError）→京都市中央市場公式統計で補完",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     },
     {
       "market": "kyoto",
       "source": "京都府漁業協同組合（今日の漁模様）",
       "status": "ok",
       "detail": "最新『漁模様（2026-11-30）』掲載を確認",
-      "timestamp": "2026年12月7日(月) 13:26 JST"
+      "timestamp": "2026年12月7日(月) 20:53 JST"
     }
   ],
   "focusSpotlight": [
@@ -3190,28 +3225,28 @@ window.MARKET_RADAR_DATA = {
           "marketId": "tokyo",
           "marketName": "東京・豊洲",
           "fish": "アマダイ（甘鯛）",
-          "quantity": "770kg（卸売実績）",
-          "priceRange": "2,160〜10,800円/kg",
+          "quantity": "1,088kg（卸売実績）",
+          "priceRange": "5,400〜8,640円/kg",
           "origin": "各地（国内・海外込）",
-          "dataDate": "2026-12-05",
+          "dataDate": "2026-12-07",
           "supplyTrend": "abundant",
           "supplyLabel": "入荷増↑",
           "sizeSpec": "全規格合算（東京都市場日報）",
-          "perFishEstimate": "中値：6,480円/kg（全規格統計）",
+          "perFishEstimate": "中値：7,020円/kg（全規格統計）",
           "sizeBreakdown": []
         },
         {
           "marketId": "fukuoka",
           "marketName": "福岡・長浜",
           "fish": "甘鯛（アマダイ）",
-          "quantity": "120kg（公式卸売実績）",
-          "priceRange": "429〜10,000円/kg",
-          "origin": "佐賀県・長崎県・対馬",
-          "dataDate": "2026-12-05",
-          "supplyTrend": "stable",
-          "supplyLabel": "公式実績あり",
+          "quantity": "553kg（公式卸売実績）",
+          "priceRange": "438〜8,000円/kg",
+          "origin": "福岡県・長崎県・対馬",
+          "dataDate": "2026-12-07",
+          "supplyTrend": "abundant",
+          "supplyLabel": "まとまった入荷",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：4,082円/kg（公式実績）",
+          "perFishEstimate": "中値：2,698円/kg（公式実績）",
           "sizeBreakdown": []
         },
         {
@@ -3301,14 +3336,14 @@ window.MARKET_RADAR_DATA = {
           "marketId": "tokyo",
           "marketName": "東京・豊洲",
           "fish": "キンメダイ（金目鯛）",
-          "quantity": "6,859kg（卸売実績）",
-          "priceRange": "1,620〜6,372円/kg",
+          "quantity": "5,780kg（卸売実績）",
+          "priceRange": "1,620〜5,940円/kg",
           "origin": "国産（静岡・千葉・高知他）",
-          "dataDate": "2026-12-05",
+          "dataDate": "2026-12-07",
           "supplyTrend": "stable",
           "supplyLabel": "安定",
           "sizeSpec": "全規格合算（東京都市場日報）",
-          "perFishEstimate": "中値：2,376円/kg（全規格統計）",
+          "perFishEstimate": "中値：2,484円/kg（全規格統計）",
           "sizeBreakdown": []
         },
         {
@@ -3357,7 +3392,7 @@ window.MARKET_RADAR_DATA = {
           "quantity": "3,403kg（卸売実績）",
           "priceRange": "月報平均 2,319円/kg（2026年10月）",
           "origin": "各地（対馬・国内・海外込）",
-          "dataDate": "2026-12-05",
+          "dataDate": "2026-12-07",
           "supplyTrend": "tight",
           "supplyLabel": "やや少なめ↓",
           "sizeSpec": "全規格合算（仲卸開き：6〜8尾・4〜5尾）",
@@ -3379,14 +3414,14 @@ window.MARKET_RADAR_DATA = {
           "marketId": "fukuoka",
           "marketName": "福岡・長浜",
           "fish": "穴子（アナゴ）",
-          "quantity": "333kg（公式卸売実績）",
-          "priceRange": "298〜2,500円/kg",
-          "origin": "長崎県・韓国",
-          "dataDate": "2026-12-05",
+          "quantity": "140kg（公式卸売実績）",
+          "priceRange": "417〜1,600円/kg",
+          "origin": "福岡県・長崎県",
+          "dataDate": "2026-12-07",
           "supplyTrend": "stable",
           "supplyLabel": "公式実績あり",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：1,206円/kg（公式実績）",
+          "perFishEstimate": "中値：868円/kg（公式実績）",
           "sizeBreakdown": []
         },
         {
@@ -3499,28 +3534,28 @@ window.MARKET_RADAR_DATA = {
           "marketId": "tokyo",
           "marketName": "東京・豊洲",
           "fish": "ヤリイカ",
-          "quantity": "6,195kg（卸売実績）",
-          "priceRange": "864〜1,836円/kg",
+          "quantity": "6,554kg（卸売実績）",
+          "priceRange": "756〜1,836円/kg",
           "origin": "国産各地",
-          "dataDate": "2026-12-05",
+          "dataDate": "2026-12-07",
           "supplyTrend": "abundant",
           "supplyLabel": "入荷増↑",
           "sizeSpec": "全規格合算（東京都市場日報）",
-          "perFishEstimate": "中値：1,350円/kg（全規格統計）",
+          "perFishEstimate": "中値：1,296円/kg（全規格統計）",
           "sizeBreakdown": []
         },
         {
           "marketId": "fukuoka",
           "marketName": "福岡・長浜",
           "fish": "ヤリイカ（槍・剣先系）",
-          "quantity": "982kg（公式卸売実績）",
-          "priceRange": "50〜9,625円/kg",
-          "origin": "福岡県・対馬・長崎県",
-          "dataDate": "2026-12-05",
+          "quantity": "1,774kg（公式卸売実績）",
+          "priceRange": "250〜7,750円/kg",
+          "origin": "対馬沖・対馬・長崎県",
+          "dataDate": "2026-12-07",
           "supplyTrend": "abundant",
           "supplyLabel": "まとまった入荷",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：3,408円/kg（公式実績）",
+          "perFishEstimate": "中値：3,144円/kg（公式実績）",
           "sizeBreakdown": []
         },
         {
@@ -3610,10 +3645,10 @@ window.MARKET_RADAR_DATA = {
           "marketId": "tokyo",
           "marketName": "東京・豊洲",
           "fish": "マダイ（真鯛）",
-          "quantity": "24,766kg（卸売実績）",
+          "quantity": "19,016kg（卸売実績）",
           "priceRange": "864〜4,320円/kg",
           "origin": "国産各地",
-          "dataDate": "2026-12-05",
+          "dataDate": "2026-12-07",
           "supplyTrend": "stable",
           "supplyLabel": "安定",
           "sizeSpec": "全規格合算（東京都市場日報）",
@@ -3624,14 +3659,14 @@ window.MARKET_RADAR_DATA = {
           "marketId": "fukuoka",
           "marketName": "福岡・長浜",
           "fish": "真鯛（たい）",
-          "quantity": "7,990kg（公式卸売実績）",
-          "priceRange": "100〜3,000円/kg",
-          "origin": "愛媛県・長崎県・熊本県",
-          "dataDate": "2026-12-05",
+          "quantity": "7,472kg（公式卸売実績）",
+          "priceRange": "100〜5,033円/kg",
+          "origin": "愛媛県・長崎県・大分県",
+          "dataDate": "2026-12-07",
           "supplyTrend": "abundant",
           "supplyLabel": "まとまった入荷",
           "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：1,083円/kg（公式実績）",
+          "perFishEstimate": "中値：1,076円/kg（公式実績）",
           "sizeBreakdown": []
         },
         {
@@ -3722,13 +3757,13 @@ window.MARKET_RADAR_DATA = {
           "marketName": "福岡・長浜",
           "fish": "アラ",
           "quantity": "2便実績",
-          "priceRange": "2,000〜4,600円/kg",
+          "priceRange": "2,500〜4,500円/kg",
           "origin": "産地長崎外",
-          "dataDate": "2026-12-05",
+          "dataDate": "2026-12-07",
           "supplyTrend": "stable",
           "supplyLabel": "入荷中",
           "sizeSpec": "2便規格混み（実取引）",
-          "perFishEstimate": "中値：3,300円/kg",
+          "perFishEstimate": "中値：3,500円/kg",
           "sizeBreakdown": []
         },
         {
