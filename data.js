@@ -3,14 +3,14 @@
 window.MARKET_RADAR_DATA = {
   "schemaVersion": "1.0.0",
   "appTitle": "ファインアトラス｜5市場 鮮魚リアルタイム市況レーダー",
-  "updatedAt": "2026-12-16T06:58:06+09:00",
-  "updatedLabel": "2026年12月16日(水) 06:58 JST",
+  "updatedAt": "2026-12-16T12:52:00+09:00",
+  "updatedLabel": "2026年12月16日(水) 12:52 JST",
   "nextScheduledUpdate": "毎日 08:30 / 11:30 / 17:30（自動巡回更新）",
   "executiveSummary": {
     "headline": "豊洲トップはアジ（12.1t）。主力高級魚（甘鯛・金目鯛・穴子・のどぐろ）も全5市場でサイズ・kg単価・1尾目安を自動集約中。対馬・福岡の規格別青物＆底物、大阪のキンメ・アマダイ、京都中央市場のぐじ・天然ブリが主役。",
     "abundant": [
       "東京・豊洲：予定数量上位はアジ（12.1t）・サケマス類（11.5t）・ブリ・ワラサ（10.7t）。青魚・ブリ中心に動く",
-      "対馬・福岡：クエ（活魚・泳ぎ）・ミズイカ（アオリイカ）・甘鯛（アマダイ）・対馬産 穴子（アナゴ）が連日まとまって出荷中",
+      "対馬・福岡：クエ（活魚・泳ぎ）・ミズイカ（アオリイカ）・真鯛（タイ・近海台物）・甘鯛（アマダイ）が連日まとまって出荷中",
       "大阪本場・大阪湾：キンメダイ（金目鯛）・サワラ・サゴシ・マサバ・ゴマサバが豊富・狙い目",
       "京都・舞鶴：活〆天然ブリ（定置網）・舞鶴かに・間人ガニ（ズワイガニ）／コッペガニ・天然真鯛（舞鶴・近海まだい）が旬・産地イチオシ"
     ],
@@ -19,11 +19,11 @@ window.MARKET_RADAR_DATA = {
       "大阪市中央卸売市場（本場・東部）：市公式HPメンテ停止中のため本場卸（うおいち）＆市公表データで自動補完中"
     ],
     "fineAtlasFocus": [
-      "甘鯛：東京・豊洲（全規格合算｜6,480〜8,640円/kg） ／ 福岡・長浜（全規格合算｜438〜6,600円/kg） ／ 対馬（全規格合算｜438〜6,600円/kg）",
+      "甘鯛：東京・豊洲（全規格合算｜6,480〜8,640円/kg） ／ 福岡・長浜（全規格合算｜438〜6,600円/kg） ／ 対馬（100kg｜3,000〜5,000円/箱）",
       "金目鯛：東京・豊洲（全規格合算｜1,944〜5,076円/kg） ／ 大阪（3.0kg 3入・5.0〜4.5kg 6入他｜1,800〜8,000円/kg｜1尾目安：約3,000〜8,000円）",
       "穴子：東京・豊洲（全規格合算｜月報平均 2,319円/kg） ／ 福岡・長浜（全規格合算｜460〜2,800円/kg） ／ 対馬（全規格合算｜460〜2,800円/kg）",
       "のどぐろ：東京・豊洲（鮮魚1尾 120g・400g他｜12,500〜30,600円/kg相当｜1尾実売：1,500〜18,360円）",
-      "主力その他：剣先・ヤリイカ（東京・豊洲 864〜2,700円/kg他5市場） ／ クエ（福岡・長浜 3,000〜5,000円/kg他3市場） ／ 真鯛（東京・豊洲 1,080〜4,320円/kg他4市場）"
+      "主力その他：剣先・ヤリイカ（東京・豊洲 864〜2,700円/kg他5市場） ／ クエ（福岡・長浜 3,000〜5,000円/kg他3市場） ／ 真鯛（東京・豊洲 1,080〜4,320円/kg他5市場）"
     ]
   },
   "markets": [
@@ -501,31 +501,31 @@ window.MARKET_RADAR_DATA = {
           "name": "豊洲入荷予定番付（東京都市場日報準拠／Quickfish）",
           "url": "https://quickfishsystem.com/",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "日刊水産経済新聞（豊洲市場概況）",
           "url": "https://www.suikei.co.jp/cat/statistics/markets",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "東京都中央卸売市場日報（公式）",
           "url": "https://www.shijou-nippo.metro.tokyo.lg.jp/",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "豊洲市場ドットコム 本日の鮮魚",
           "url": "https://www.dancyu.com/user/collection/1015",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "豊洲市場 品目別日次市況（都市場日報準拠／GD Freak）",
           "url": "https://jp.gdfreak.com/meta/jp/sakana.html",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         }
       ]
     },
@@ -1123,25 +1123,25 @@ window.MARKET_RADAR_DATA = {
           "name": "福岡魚市場 入荷状況報告書一覧（11/27PDF公開）",
           "url": "https://www.fukuuo.co.jp/report/",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "福岡魚市場 市況速報一覧（11/26PDF公開）",
           "url": "https://www.fukuuo.co.jp/bulletin/",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "福岡魚市場・福岡中央魚市場 卸売結果公式CSV",
           "url": "https://nagahamafish.sub.jp/market-release/chuuou/orosikekka.html",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "福岡魚市2便 リアルタイム相場（対馬漁業無線局）",
           "url": "http://tusimamusenn.blog85.fc2.com/?pc",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         }
       ]
     },
@@ -1153,16 +1153,36 @@ window.MARKET_RADAR_DATA = {
       "order": 3,
       "status": "live",
       "statusLabel": "毎日自動取得",
-      "dataDate": "2026-12-16（長崎06:24現在）",
+      "dataDate": "2026-12-16（長崎08:45現在）",
       "notice": "対馬単独のWeb日報がないため、対馬の水揚げが即日出荷される「福岡魚市場2便（産地対馬外）」「長崎魚市（対馬小網物・運搬物）」「名古屋市況」からリアルタイム追跡しています。",
-      "headline": "長崎魚市 2026-12-16 06:24現在：クエ(少々（1尾入）)・黒ムツ(少々（6〜15尾入）)・ユメカサゴ(少々（4〜6段箱）)・釣シビ(少々（1〜4尾入）)・イサキ(少々（7〜17尾入）)ほか取引中。対馬・長崎近海の活魚・近海物が稼働。",
+      "headline": "長崎魚市 2026-12-16 08:45現在：タイ(80kg)・ヒラス(80kg)・ヤズ・ツバス(700kg)・白アマ(100kg)・イセエビ(30kg)ほか取引中。対馬・長崎近海の活魚・近海物が稼働。",
       "topFish": [
+        "白アマダイ 3,000〜5,000円/箱",
         "クエ 3,500〜6,000円/kg",
-        "ミズイカ 2,500〜2,800円/kg",
-        "甘鯛 438〜6,600円/kg"
+        "ミズイカ 2,500〜2,800円/kg"
       ],
       "volumeRanking": [],
       "items": [
+        {
+          "fish": "白アマダイ（白アマ）",
+          "category": "高級魚・主力",
+          "origin": "長崎・対馬近海（台物）",
+          "quantity": "18,000箱（100K）",
+          "priceRange": "3,000〜5,000円/箱",
+          "priceLow": 3000,
+          "priceMid": 5000,
+          "priceHigh": 5000,
+          "unit": "円/箱",
+          "sizeSpec": "100kg",
+          "perFishEstimate": "中値：5,000円/箱（鮮魚速報）",
+          "sizeBreakdown": [],
+          "supplyTrend": "stable",
+          "supplyLabel": "鮮魚速報確認",
+          "isFineAtlasFocus": true,
+          "note": "長崎魚市 鮮魚速報PDF（2026-12-16）実取引相場（中値5,000円/箱）。",
+          "dataDate": "2026-12-16",
+          "sourceName": "長崎魚市 鮮魚速報PDF"
+        },
         {
           "fish": "クエ（活魚・泳ぎ）",
           "category": "高級根魚",
@@ -1200,6 +1220,26 @@ window.MARKET_RADAR_DATA = {
           "supplyLabel": "鮮魚速報確認",
           "isFineAtlasFocus": true,
           "note": "長崎魚市 鮮魚速報PDF（2026-12-16）実取引相場（中値2,800円/kg）。",
+          "dataDate": "2026-12-16",
+          "sourceName": "長崎魚市 鮮魚速報PDF"
+        },
+        {
+          "fish": "真鯛（タイ・近海台物）",
+          "category": "白身・近海",
+          "origin": "長崎・対馬近海",
+          "quantity": "1,300箱（80K）",
+          "priceRange": "500〜1,000円/箱",
+          "priceLow": 500,
+          "priceMid": 1000,
+          "priceHigh": 1000,
+          "unit": "円/箱",
+          "sizeSpec": "80kg",
+          "perFishEstimate": "中値：1,000円/箱（鮮魚速報）",
+          "sizeBreakdown": [],
+          "supplyTrend": "abundant",
+          "supplyLabel": "鮮魚速報確認",
+          "isFineAtlasFocus": true,
+          "note": "長崎魚市 鮮魚速報PDF（2026-12-16）実取引相場（中値1,000円/箱）。",
           "dataDate": "2026-12-16",
           "sourceName": "長崎魚市 鮮魚速報PDF"
         },
@@ -1519,19 +1559,19 @@ window.MARKET_RADAR_DATA = {
           "name": "対馬漁業無線局（福岡2便・1便・名古屋市況）",
           "url": "http://tusimamusenn.blog85.fc2.com/?pc",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "長崎魚市 鮮魚速報（当日朝リアルタイムPDF）",
           "url": "https://sys.nagasaki-uo.co.jp/",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "水産庁委託 本日の水揚げ情報（JAFIC）",
           "url": "https://www.market.jafic.or.jp/today.htm",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         }
       ]
     },
@@ -2246,25 +2286,25 @@ window.MARKET_RADAR_DATA = {
           "name": "株式会社うおいち 商品情報（大阪本場最大手卸）",
           "url": "https://www.uoichi.co.jp/products_strategy_allview.html",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "大阪市中央卸売市場 市況情報（現在メンテ停止中）",
           "url": "https://www.city.osaka.lg.jp/shijo/page/0000689964.html",
           "status": "maintenance",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "大阪府中央卸売市場（茨木）日報",
           "url": "https://osakafu-ichiba.jp/statistics/index.cgi?key=55",
           "status": "delayed",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "大阪湾・明石海峡リアルタイム海況（釣割・海蓮丸等）",
           "url": "https://www.chowari.jp/catcharea/?area=27&fish=316",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         }
       ]
     },
@@ -2276,7 +2316,7 @@ window.MARKET_RADAR_DATA = {
       "order": 5,
       "status": "live",
       "statusLabel": "ほぼ毎日自動取得",
-      "dataDate": "2026-12-03・2026年10月月報",
+      "dataDate": "2026-12-04・2026年10月月報",
       "notice": "京都市中央卸売市場は市公式のWeb日報がないため、舞鶴漁港直結の生魚バイヤー速報・京都府漁協「今日の漁模様」・宮津海況・京都中央市場仲卸（高田商店／大京魚類報道）を統合しています。",
       "headline": "京都市中央卸売市場（2026年10月統計）＆舞鶴海況：ぐじ（甘鯛）・穴子・活〆天然ブリ7kg台・舞鶴かに/ズワイガニの京都地物＆卸売単価を収録。",
       "topFish": [
@@ -2723,37 +2763,37 @@ window.MARKET_RADAR_DATA = {
           "name": "京都府漁業協同組合（今日の漁模様）",
           "url": "http://ktgyokyo.jf-net.ne.jp/news/",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "舞鶴旬工房（舞鶴港直結・生魚入荷状況）",
           "url": "https://bellmart-iida.com/blog",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "京都高田商店（京都市中央卸売市場仲卸）",
           "url": "https://www.takada-shouten.jp/list.php?c_id=1",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "魚ポチ（京都舞鶴 産地直送おすすめ）",
           "url": "https://uopochi.jp/",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "京都市中央卸売市場 第一市場（公式月報統計・2026年9月）",
           "url": "https://www.city.kyoto.lg.jp/sankan/page/0000358885.html",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         },
         {
           "name": "京都市中央卸売市場 第一市場（公式月報統計・2026年10月）",
           "url": "https://www.city.kyoto.lg.jp/sankan/page/0000359606.html",
           "status": "ok",
-          "checkedAt": "2026年12月16日(水) 06:58 JST"
+          "checkedAt": "2026年12月16日(水) 12:52 JST"
         }
       ]
     }
@@ -3030,7 +3070,7 @@ window.MARKET_RADAR_DATA = {
         "ヨコワ(7kg)": 968,
         "アラ(クエ)": 5000
       },
-      "nagasakiTotalTons": 7.2,
+      "nagasakiTotalTons": 4.5,
       "highlights": "2026-12-15 豊洲市場：アジ（12.1t）・サケマス類（11.5t）・ブリ・ワラサ（10.7t）。主力高級魚（ア 2026-12-15 福岡（長浜）：公式卸売結果で甘鯛・穴子・ヤリイカ・真鯛ほか2便16品目の規格別実取引を確認。"
     }
   ],
@@ -3040,112 +3080,112 @@ window.MARKET_RADAR_DATA = {
       "source": "Quickfish豊洲入荷番付（都日報準拠）",
       "status": "ok",
       "detail": "2026-12-15 予定数量トップ6取得（1位:アジ 12.1t）",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     },
     {
       "market": "tokyo",
       "source": "東京都中央卸売市場日報（豊洲・主力高級魚日別実績）",
       "status": "ok",
       "detail": "2026-12-15 7品目（アマダイ・キンメダイ・活アナゴ・マダイ・ヤリイカ・生本マグロ・サワラ）の卸売数量・kg相場を取得",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     },
     {
       "market": "tokyo",
       "source": "豊洲市場ドットコム（仲卸サイズ・実売価格）",
       "status": "ok",
       "detail": "のどぐろ鮮魚(12,500〜30,600円/kg相当)・旬魚97品目の規格・税込価格を取得",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     },
     {
       "market": "tokyo",
       "source": "日刊水産経済新聞 豊洲市場概況＋都日報単価",
       "status": "ok",
       "detail": "2026-12-15 主要6魚種の概況＆日別卸値(円/kg)を取得",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     },
     {
       "market": "fukuoka",
       "source": "福岡魚市場・福岡中央魚市場 公式卸売結果CSV",
       "status": "ok",
       "detail": "福岡魚市場(2026-12-15) / 福岡中央魚市場(2026-12-15) より重点8品目（甘鯛・穴子・ヤリイカ・真鯛・サワラ・天然・養殖フグ等）を取得",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     },
     {
       "market": "fukuoka",
       "source": "対馬漁業無線局（福岡魚市2便）",
       "status": "cached",
       "detail": "取得スキップ（HTTPError）→前回確認データを保持",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     },
     {
       "market": "fukuoka",
       "source": "福岡魚市場 入荷状況報告書PDF",
       "status": "cached",
       "detail": "取得スキップ（URLError）→公式CSVで補完中",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     },
     {
       "market": "tsushima",
       "source": "長崎魚市 鮮魚速報（ライブHTML）",
       "status": "ok",
-      "detail": "2026-12-16 06:24現在 活魚・近海6品目（主力2種）を取得",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "detail": "2026-12-16 08:45現在 活魚・近海12品目（主力4種）を取得",
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     },
     {
       "market": "tsushima",
       "source": "長崎魚市 鮮魚速報PDF",
       "status": "ok",
-      "detail": "2026-12-16 合計Nonet・主力2品目（クエ・ミズイカ等）を解析",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "detail": "2026-12-16 合計4.5t・主力4品目（白アマダイ・クエ・ミズイカ・真鯛等）を解析",
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     },
     {
       "market": "tsushima",
       "source": "水産庁委託 JAFIC 本日の水揚げ情報",
       "status": "cached",
       "detail": "取得スキップ（URLError）",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     },
     {
       "market": "osaka",
       "source": "大阪市中央卸売市場 市況HP",
       "status": "maintenance",
       "detail": "大阪市中央卸売市場 市況HPは現在メンテ停止中（場内掲示のみ）→本場卸＆大阪湾速報で自動補完",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     },
     {
       "market": "osaka",
       "source": "株式会社うおいち（大阪本場最大手卸）",
       "status": "ok",
       "detail": "商品情報 2026年12月号 より規格×予想相場テーブル付きで17品目を更新",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     },
     {
       "market": "osaka",
       "source": "大阪本場 生鮮アナゴ市況（大阪市公表データ）",
       "status": "ok",
       "detail": "2026-10-22 実勢 254kg（市公表直近） / 810〜3,240円/kg を確認",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     },
     {
       "market": "kyoto",
       "source": "京都市中央卸売市場 第一市場（公式月報XLSX）",
       "status": "ok",
       "detail": "2026年10月 全国品目別産地別取扱高より11品目の京都地物・市場単価を取得",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     },
     {
       "market": "kyoto",
       "source": "舞鶴旬工房（舞鶴港直結・生魚入荷状況）",
       "status": "cached",
       "detail": "取得スキップ（HTTPError）→京都市中央市場公式統計で補完",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     },
     {
       "market": "kyoto",
       "source": "京都府漁業協同組合（今日の漁模様）",
       "status": "ok",
-      "detail": "最新『漁模様（2026-12-03）』掲載を確認",
-      "timestamp": "2026年12月16日(水) 06:58 JST"
+      "detail": "最新『漁模様（2026-12-04）』掲載を確認",
+      "timestamp": "2026年12月16日(水) 12:52 JST"
     }
   ],
   "focusSpotlight": [
@@ -3187,15 +3227,15 @@ window.MARKET_RADAR_DATA = {
         {
           "marketId": "tsushima",
           "marketName": "対馬",
-          "fish": "甘鯛（アマダイ）",
-          "quantity": "119kg（福岡魚市場・福岡中央魚市場実績）",
-          "priceRange": "438〜6,600円/kg",
-          "origin": "長崎県・対馬",
-          "dataDate": "2026-12-15",
-          "supplyTrend": "abundant",
-          "supplyLabel": "対馬産確認",
-          "sizeSpec": "全規格合算（公式せり・相対）",
-          "perFishEstimate": "中値：2,824円/kg（公式実績）",
+          "fish": "白アマダイ（白アマ）",
+          "quantity": "18,000箱（100K）",
+          "priceRange": "3,000〜5,000円/箱",
+          "origin": "長崎・対馬近海（台物）",
+          "dataDate": "2026-12-16",
+          "supplyTrend": "stable",
+          "supplyLabel": "鮮魚速報確認",
+          "sizeSpec": "100kg",
+          "perFishEstimate": "中値：5,000円/箱（鮮魚速報）",
           "sizeBreakdown": []
         },
         {
@@ -3574,7 +3614,7 @@ window.MARKET_RADAR_DATA = {
       "name": "真鯛（マダイ）",
       "searchQuery": "真鯛",
       "badge": "定番白身",
-      "marketCount": 4,
+      "marketCount": 5,
       "hits": [
         {
           "marketId": "tokyo",
@@ -3613,6 +3653,20 @@ window.MARKET_RADAR_DATA = {
           "supplyLabel": "まとまった入荷",
           "sizeSpec": "全規格合算（公式せり・相対）",
           "perFishEstimate": "中値：1,156円/kg（公式実績）",
+          "sizeBreakdown": []
+        },
+        {
+          "marketId": "tsushima",
+          "marketName": "対馬",
+          "fish": "真鯛（タイ・近海台物）",
+          "quantity": "1,300箱（80K）",
+          "priceRange": "500〜1,000円/箱",
+          "origin": "長崎・対馬近海",
+          "dataDate": "2026-12-16",
+          "supplyTrend": "abundant",
+          "supplyLabel": "鮮魚速報確認",
+          "sizeSpec": "80kg",
+          "perFishEstimate": "中値：1,000円/箱（鮮魚速報）",
           "sizeBreakdown": []
         },
         {
